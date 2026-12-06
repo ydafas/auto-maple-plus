@@ -2,13 +2,16 @@
 Reads how full the HP and MP bars are from a screenshot.
 
 A bar is read inside a rectangle (x, y, width, height) given relative to the game
-window. Bars fill from left to right, so the reading is the share of columns, counted
+window. If no rectangle is set, the bar is found automatically from the "HP"/"MP"
+label drawn above it. Bars fill from left to right, so the reading is the share of columns, counted
 from the left edge, that contain the bar's colour. No Windows dependencies, so this
 can be tested against saved screenshots.
 """
 
 import cv2
 import numpy as np
+
+from src.common import templates
 
 # HSV colour ranges for the filled part of each bar (OpenCV hue is 0-179).
 # Red wraps around hue 0, so HP has two ranges. Tune these from a Classic screenshot
@@ -23,6 +26,44 @@ MP_RANGES = (
 
 # A column counts as filled when at least this share of its pixels match the colour
 COLUMN_FILL_RATIO = 0.3
+
+
+# Classic World draws an "HP" and an "MP" label above each bar. When no region is set
+# by hand, the bars are found from these labels: (dx, dy, width, height) of the bar's
+# inside, measured from the label template's top-left corner.
+LABEL_TO_BAR = {'hp': (2, 16, 105, 14), 'mp': (2, 16, 105, 14)}
+LABEL_TEMPLATES = {'hp': 'hp_label.png', 'mp': 'mp_label.png'}
+LABEL_MATCH_THRESHOLD = 0.8
+
+
+def locate(frame, bar):
+    """
+    Finds BAR ('hp' or 'mp') from its on-screen label.
+    :return:    (x, y, width, height) of the bar inside FRAME, or None if not found.
+    """
+
+    template = templates.load(LABEL_TEMPLATES[bar])
+    if frame is None or template is None:
+        return None
+    # The status bar is at the bottom: only search the lower third of the window
+    top = frame.shape[0] * 2 // 3
+    lower = frame[top:]
+    gray = lower if lower.ndim == 2 else cv2.cvtColor(np.ascontiguousarray(lower[:, :, :3]),
+                                                       cv2.COLOR_BGR2GRAY)
+    if gray.shape[0] < template.shape[0] or gray.shape[1] < template.shape[1]:
+        return None
+    result = cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED)
+    _, score, _, (x, y) = cv2.minMaxLoc(result)
+    if score < LABEL_MATCH_THRESHOLD:
+        return None
+    dx, dy, w, h = LABEL_TO_BAR[bar]
+    return [x + dx, top + y + dy, w, h]
+
+
+def resolve_region(frame, bar, region):
+    """Returns REGION if it was set by hand, otherwise the label-located region."""
+
+    return region if valid_region(region) else locate(frame, bar)
 
 
 def valid_region(region):
@@ -74,9 +115,13 @@ def fill_fraction(frame, region, ranges, column_ratio=COLUMN_FILL_RATIO):
     return float(filled[-1] + 1) / width
 
 
-def read_hp(frame, region):
-    return fill_fraction(frame, region, HP_RANGES)
+def read_hp(frame, region=None):
+    """HP fill (0-1). REGION may be omitted or empty to find the bar automatically."""
+
+    return fill_fraction(frame, resolve_region(frame, 'hp', region), HP_RANGES)
 
 
-def read_mp(frame, region):
-    return fill_fraction(frame, region, MP_RANGES)
+def read_mp(frame, region=None):
+    """MP fill (0-1). REGION may be omitted or empty to find the bar automatically."""
+
+    return fill_fraction(frame, resolve_region(frame, 'mp', region), MP_RANGES)

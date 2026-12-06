@@ -39,16 +39,18 @@ def test_skill_filters_and_lookup(profile_dir):
     state = skill_profile.SkillState()
     state.activate('classic_magician')
     attacks = state.skills('attack')
-    assert [s['name'] for s in attacks] == ['Magic Claw']      # Energy Bolt is disabled
-    assert state.find('magic armor')['type'] == 'buff'
-    assert state.find('Energy Bolt') is None                    # disabled skills are not found
+    assert [s['name'] for s in attacks] == ['Magic Claw', 'Energy Bolt']
+    assert attacks[0]['key'] == 'shift'
+    assert state.find('magic claw')['type'] == 'attack'
+    assert state.find('Magic Armor') is None                    # disabled until its key is set
     assert state.skills('move') == []                           # Teleport disabled by default
+    assert state.ensure()['potions']['hp']['key'] == 'insert'
 
 
 def test_buff_recast_timing(profile_dir):
     state = skill_profile.SkillState()
     state.activate('classic_magician')
-    armor = state.find('Magic Armor')                           # 600 s buff
+    armor = next(s for s in state.ensure()['skills'] if s['name'] == 'Magic Armor')  # 600 s
     assert state.ready(armor, now=1000)
     state.mark_used(armor, now=1000)
     assert not state.ready(armor, now=1000 + 500)

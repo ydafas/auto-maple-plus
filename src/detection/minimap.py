@@ -7,10 +7,15 @@ screenshots (see tests/test_screenshots.py and tools/detect_screenshot.py).
 
 from src.common import templates, utils
 
-# Minimap frame offsets in pixels. They depend on the game's UI skin; if the outline
-# drawn by tools/detect_screenshot.py is shifted, adjust these for Classic World.
-MINIMAP_TOP_BORDER = 5          # Distance from the top-left template to the map area
-MINIMAP_BOTTOM_BORDER = 9       # Thickness of the other three borders
+# Where the minimap's map area sits relative to the corner templates, in pixels.
+# Classic World's minimap has a header (title and map name) above the map, so the
+# corner templates are cut from the frame band just above the map (top-left) and the
+# frame just below it (bottom-right).
+#   TL_OFFSET: from the top-left of the top-left template match to the map's top-left
+#   BR_OFFSET: from the bottom-right of the bottom-right match to the map's bottom-right
+# If tools/detect_screenshot.py draws the yellow box shifted, adjust these.
+TL_OFFSET = (5, 13)
+BR_OFFSET = (-5, -13)
 
 PLAYER_MATCH_THRESHOLD = 0.8
 
@@ -37,10 +42,10 @@ def find_minimap(frame):
     pt_height, pt_width = player_template().shape
     tl, _ = utils.single_match(frame, tl_template)
     _, br = utils.single_match(frame, br_template)
-    mm_tl = (tl[0] + MINIMAP_BOTTOM_BORDER, tl[1] + MINIMAP_TOP_BORDER)
+    mm_tl = (tl[0] + TL_OFFSET[0], tl[1] + TL_OFFSET[1])
     mm_br = (
-        max(mm_tl[0] + pt_width, br[0] - MINIMAP_BOTTOM_BORDER),
-        max(mm_tl[1] + pt_height, br[1] - MINIMAP_BOTTOM_BORDER)
+        max(mm_tl[0] + pt_width, br[0] + BR_OFFSET[0]),
+        max(mm_tl[1] + pt_height, br[1] + BR_OFFSET[1])
     )
     return mm_tl, mm_br
 

@@ -4,7 +4,7 @@
   "skills": [
     {
       "name": "Magic Claw",
-      "key": "ctrl",
+      "key": "shift",
       "type": "attack",
       "duration": 0,
       "cooldown": 0,
@@ -15,13 +15,13 @@
     },
     {
       "name": "Energy Bolt",
-      "key": "shift",
+      "key": "ctrl",
       "type": "attack",
       "duration": 0,
       "cooldown": 0,
       "cast_time": 0.7,
       "presses": 1,
-      "enabled": false,
+      "enabled": true,
       "notes": "One strong hit, longer range than Magic Claw"
     },
     {
@@ -32,8 +32,8 @@
       "cooldown": 0,
       "cast_time": 0.8,
       "presses": 1,
-      "enabled": true,
-      "notes": "Moves damage to MP. Duration: verify in game"
+      "enabled": false,
+      "notes": "Moves damage to MP. Set your key and check the duration in game"
     },
     {
       "name": "Magic Armor",
@@ -43,8 +43,8 @@
       "cooldown": 0,
       "cast_time": 0.8,
       "presses": 1,
-      "enabled": true,
-      "notes": "+WDEF/MDEF; 600 s at max level"
+      "enabled": false,
+      "notes": "+WDEF/MDEF; 600 s at max level. Set your key, then enable"
     },
     {
       "name": "Teleport",
@@ -62,7 +62,7 @@
     "enabled": false,
     "check_interval": 0.5,
     "hp": {
-      "key": "",
+      "key": "insert",
       "threshold": 50,
       "cooldown": 1.0,
       "region": [

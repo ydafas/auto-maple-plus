@@ -21,13 +21,19 @@ python tools/check_templates.py
 - Crop tightly around the element, with no extra background.
 - Use the exact file name in the table, so it replaces the old template.
 
-## Required (the bot cannot track you without these)
+## Captured
 
-| File | What to crop |
+These were cut from `screenshots/deep_forest.png` (level 17 Magician, windowed
+client about 1366x768) and match it exactly:
+
+| File | What it is |
 |---|---|
-| `minimap_tl_template.png` | The top-left corner of the minimap frame, a small piece of the border |
-| `minimap_br_template.png` | The bottom-right corner of the minimap frame |
-| `player_template.png` | Your character's dot on the minimap (only the dot) |
+| `minimap_tl_template.png` | Frame band just above the map area (below the map name) |
+| `minimap_br_template.png` | Frame just below and right of the map area |
+| `player_template.png` | Your character's yellow dot on the minimap |
+| `hp_label.png`, `mp_label.png` | The "HP" and "MP" labels; the bars are found from these |
+
+If you change resolution or UI size, recapture these at the new size.
 
 ## Recommended
 
@@ -57,5 +63,5 @@ python -m pytest tests/test_screenshots.py
 
 The first command saves a `_detected.png` copy with the minimap outlined in yellow and
 your dot circled in red. If the yellow box is offset from the real minimap, adjust
-`MINIMAP_TOP_BORDER` and `MINIMAP_BOTTOM_BORDER` in `src/detection/minimap.py`.
+`TL_OFFSET` and `BR_OFFSET` in `src/detection/minimap.py`.
 Delete the `_detected.png` files afterwards (they are not needed in the repo).

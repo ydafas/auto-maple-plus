@@ -291,7 +291,7 @@ class PotionSettings(LabelFrame):
 
         grid = Frame(self)
         grid.pack(side=tk.TOP, padx=5, pady=5)
-        headers = ('', 'Potion key', 'Use below (%)', 'Cooldown (s)', 'Bar region x, y, w, h', '', 'Now')
+        headers = ('', 'Potion key', 'Use below (%)', 'Cooldown (s)', "Bar region (or 'auto')", '', 'Now')
         for c, text in enumerate(headers):
             tk.Label(grid, text=text).grid(row=0, column=c, padx=4)
         self.readings = {}
@@ -309,8 +309,8 @@ class PotionSettings(LabelFrame):
         bottom = Frame(self)
         bottom.pack(side=tk.TOP, pady=(0, 5))
         tk.Button(bottom, text='Read bars now', command=self.read_now).pack(side=tk.LEFT, padx=4)
-        tk.Label(bottom, text="'Pick' lets you drag a box around a bar on the current game "
-                              "screen. Save to apply.", fg='gray30').pack(side=tk.LEFT, padx=4)
+        tk.Label(bottom, text="'auto' finds each bar from its HP/MP label. 'Pick' sets a box "
+                              "by hand. Save to apply.", fg='gray30').pack(side=tk.LEFT, padx=4)
 
     def show(self, potions):
         self.enabled.set(potions['enabled'])
@@ -320,7 +320,8 @@ class PotionSettings(LabelFrame):
             self.vars[bar]['key'].set(rule['key'])
             self.vars[bar]['threshold'].set(str(rule['threshold']))
             self.vars[bar]['cooldown'].set(str(rule['cooldown']))
-            self.vars[bar]['region'].set(', '.join(str(int(v)) for v in rule['region']))
+            region = [int(v) for v in rule['region']]
+            self.vars[bar]['region'].set('auto' if not any(region) else ', '.join(map(str, region)))
 
     def collect(self):
         """Validates the form and returns the potions dict, or None after showing an error."""
@@ -332,9 +333,13 @@ class PotionSettings(LabelFrame):
                 key = self.vars[bar]['key'].get().strip().lower()
                 if key and key not in vkeys.KEY_MAP:
                     raise ValueError(f"'{key}' is not a valid {bar.upper()} potion key.")
-                region = [int(float(v)) for v in self.vars[bar]['region'].get().replace(' ', '').split(',')]
-                if len(region) != 4:
-                    raise ValueError(f'{bar.upper()} bar region needs 4 numbers: x, y, w, h.')
+                text = self.vars[bar]['region'].get().replace(' ', '').lower()
+                if text in ('', 'auto'):
+                    region = list(skill_profile.EMPTY_REGION)
+                else:
+                    region = [int(float(v)) for v in text.split(',')]
+                    if len(region) != 4:
+                        raise ValueError(f"{bar.upper()} bar region needs 4 numbers (x, y, w, h) or 'auto'.")
                 potions[bar] = {'key': key,
                                 'threshold': float(self.vars[bar]['threshold'].get()),
                                 'cooldown': float(self.vars[bar]['cooldown'].get()),

@@ -23,7 +23,7 @@ DEFAULT_PROFILE = 'classic_magician'
 SKILL_TYPES = ('attack', 'buff', 'move', 'other')
 
 # Bar regions are (x, y, width, height) in pixels relative to the game window's
-# top-left corner. They start empty and are set from a screenshot in the GUI.
+# top-left corner. [0, 0, 0, 0] means "auto": the bar is found from its HP/MP label.
 EMPTY_REGION = [0, 0, 0, 0]
 
 # Seconds before a buff expires at which it is recast
@@ -45,7 +45,7 @@ def new_skill(name='New skill', key='', type='attack', duration=0, cooldown=0,
 
 def default_potions():
     return {
-        'enabled': False,           # Off until the HP/MP bar regions are calibrated
+        'enabled': False,           # Off until you have checked the bar readings
         'check_interval': 0.5,      # Seconds between bar readings
         'hp': {'key': '', 'threshold': 50, 'cooldown': 1.0,
                'region': list(EMPTY_REGION)},
@@ -59,19 +59,23 @@ def default_potions():
 CLASSIC_MAGICIAN = {
     'name': 'Classic Magician (1st job)',
     'jump_key': 'alt',
+    # Keys match the quickslots in the level 17 Magician screenshot: Magic Claw on
+    # Shift, Energy Bolt on Ctrl, red HP potions on Insert. The buffs were not on the
+    # quickslots, so they are disabled until their keys are set.
     'skills': [
-        new_skill('Magic Claw', 'ctrl', 'attack', cast_time=0.7,
+        new_skill('Magic Claw', 'shift', 'attack', cast_time=0.7,
                   notes='Two hits, reaches through platforms'),
-        new_skill('Energy Bolt', 'shift', 'attack', cast_time=0.7, enabled=False,
+        new_skill('Energy Bolt', 'ctrl', 'attack', cast_time=0.7,
                   notes='One strong hit, longer range than Magic Claw'),
-        new_skill('Magic Guard', 'f1', 'buff', duration=300, cast_time=0.8,
-                  notes='Moves damage to MP. Duration: verify in game'),
-        new_skill('Magic Armor', 'f2', 'buff', duration=600, cast_time=0.8,
-                  notes='+WDEF/MDEF; 600 s at max level'),
+        new_skill('Magic Guard', 'f1', 'buff', duration=300, cast_time=0.8, enabled=False,
+                  notes='Moves damage to MP. Set your key and check the duration in game'),
+        new_skill('Magic Armor', 'f2', 'buff', duration=600, cast_time=0.8, enabled=False,
+                  notes='+WDEF/MDEF; 600 s at max level. Set your key, then enable'),
         new_skill('Teleport', 'v', 'move', cast_time=0.3, enabled=False,
                   notes='2nd job (level 30). Enable once learned'),
     ],
-    'potions': default_potions(),
+    'potions': dict(default_potions(), hp={'key': 'insert', 'threshold': 50, 'cooldown': 1.0,
+                                           'region': list(EMPTY_REGION)}),
 }
 
 

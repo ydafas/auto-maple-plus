@@ -45,15 +45,16 @@ gameplay) and drop modern-GMS support.
 
 ## Still needed (requires the live game)
 
-1. **Capture Classic templates** listed in `assets/classic/README.md`. Until then the
-   bot uses modern templates that may not match Classic's UI.
-2. **Check minimap border offsets** in `src/detection/minimap.py` with
-   `tools/detect_screenshot.py`.
+1. **Capture the remaining Classic templates** (death popup, disconnect dialog, login
+   screen, other players' minimap dots). The minimap, player dot and HP/MP labels are
+   done and verified against `assets/classic/screenshots/deep_forest.png`.
+2. **Test minimap tracking live**: offsets were set from a screenshot; confirm the
+   minimap outline in the bot's main view lines up while moving between maps.
 3. **Confirm which systems exist in Classic World** and flip flags in
    `src/common/classic.py` accordingly (lie detector, runes, Cash Shop and so on).
-4. **Calibrate HP/MP bars**: pick each bar's region in the Skills & Potions tab and check
-   that a full bar reads near 100%; tune `HP_RANGES`/`MP_RANGES` in
-   `src/detection/bars.py` if not.
+4. **Check HP/MP readings live** with "Read bars now" (bars are found automatically
+   from their labels). The empty-bar colour is assumed gray; confirm with a
+   screenshot taken after losing HP.
 5. **Verify skill durations** (Magic Guard is a placeholder) from in-game tooltips.
 6. **Record routines and layouts** for Classic maps in `resources/routines/` and
    `resources/layouts/`.
