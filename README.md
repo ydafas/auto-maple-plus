@@ -1,10 +1,30 @@
 <h1 align="center">
-  Auto Maple
+  Auto Maple (Classic World)
 </h1>
 
-Auto Maple is an intelligent Python bot that plays MapleStory, a 2D side-scrolling MMORPG, using simulated key presses, TensorFlow machine learning, OpenCV template matching, and other computer vision techniques.
+A fork of Auto Maple retargeted to **MapleStory Classic World** only. It plays the game
+with simulated key presses and OpenCV template matching on the minimap.
 
-Community-created resources, such as **command books** for each class and **routines** for each map, can be found in the **[resources repository](https://github.com/tanjeffreyz/auto-maple-resources)**.
+**What changed from upstream Auto Maple:**
+
+- **Classic World only.** Modern-only systems (runes, Cash Shop reset, EXP coupons,
+  Especia/Polo portals and so on) are switched off in `src/common/classic.py`.
+- **Templates are loaded per profile** from `assets/classic/`, falling back to the old
+  ones. Capture the Classic versions before relying on the bot; see
+  [`assets/classic/README.md`](assets/classic/README.md).
+- **No code is downloaded at start-up.** The `resources` folder (command books,
+  routines, layouts) is part of this repo instead of a git submodule that was reset from
+  GitHub on every launch.
+- **Login secrets are stored in Windows Credential Manager**, not in plain text under
+  `.settings/`. Old plain-text values are moved automatically on first start.
+- **The Interception driver is optional.** Key presses use it when installed and fall
+  back to standard Windows input otherwise (`src/common/vkeys.py`).
+- **A generic Classic command book** (`resources/command_books/classic_explorer.py`)
+  that walks and jumps, with optional Teleport, attacks, buffs and potions.
+- **Offline tests** (`python -m pytest`) and tools to check templates against saved
+  screenshots (`tools/`).
+
+Automating play breaks Nexon's terms of service and can get accounts banned.
 
 <br>
 
@@ -129,7 +149,7 @@ Below is a summary of the most commonly used routine components:
 <table align="center" border="0">
   <tr>
     <td width="100%">
-Auto Maple has the ability to automatically solve "runes", or in-game arrow key puzzles. It first uses OpenCV's color filtration and <b>Canny edge detection</b> algorithms to isolate the arrow keys and reduce as much background noise as possible. Then, it runs multiple inferences on the preprocessed frames using a custom-trained <b>TensorFlow</b> model until two inferences agree. Because of this preprocessing, Auto Maple is extremely accurate at solving runes in all kinds of (often colorful and chaotic) environments.
+<i>Runes were added to MapleStory years after the Big Bang update, so this feature is off for Classic World unless you confirm runes exist there (see <code>src/common/classic.py</code>).</i> Upstream Auto Maple has the ability to automatically solve "runes", or in-game arrow key puzzles. It first uses OpenCV's color filtration and <b>Canny edge detection</b> algorithms to isolate the arrow keys and reduce as much background noise as possible. Then, it runs multiple inferences on the preprocessed frames using a custom-trained <b>TensorFlow</b> model until two inferences agree. Because of this preprocessing, Auto Maple is extremely accurate at solving runes in all kinds of (often colorful and chaotic) environments.
     </td>
   </tr>
 </table>
@@ -169,27 +189,38 @@ Auto Maple has the ability to automatically solve "runes", or in-game arrow key 
 
 <ol>
   <li>
-    Download and install <a href="https://www.python.org/downloads/">Python3</a>.
+    Install <a href="https://www.python.org/downloads/">Python 3.11</a> (64-bit). Tick "Add python.exe to PATH".
   </li>
   <li>
-    Download and install the latest version of <a href="https://developer.nvidia.com/cuda-downloads">CUDA Toolkit</a>.
-  </li>
-  <li>
-    Download and install <a href="https://git-scm.com/download/win">Git</a>.
-  </li>
-  <li>
-    Download and unzip the latest <a href="https://github.com/tanjeffreyz02/auto-maple/releases">Auto Maple release</a>.
-  </li>
-  <li>
-    Download the <a href="https://drive.google.com/drive/folders/1SPdTNF4KZczoWyWTgfyTBRvLvy7WSGpu?usp=sharing">TensorFlow model</a> and unzip the "models" folder into Auto Maple's "assets" directory.
-  </li>
-  <li>
-    Inside Auto Maple's main directory, open a command prompt and run:
+    In this folder, open a command prompt and run:
     <pre><code>python -m pip install -r requirements.txt</code></pre>
   </li>
   <li>
-    Lastly, create a desktop shortcut by running:
+    Capture the Classic World templates listed in <code>assets/classic/README.md</code>,
+    then check them with:
+    <pre><code>python tools/check_templates.py</code></pre>
+  </li>
+  <li>
+    Optional: install the <a href="https://github.com/oblitum/Interception">Interception driver</a>
+    (needs admin and a reboot). Without it, the bot uses standard Windows input.
+  </li>
+  <li>
+    Create a desktop shortcut:
     <pre><code>python setup.py</code></pre>
-    This shortcut uses absolute paths, so feel free to move it wherever you want. However, if you move Auto Maple's main directory, you will need to run <code>python setup.py</code> again to generate a new shortcut. To keep the command prompt open after Auto Maple closes, run the above command with the <code>--stay</code> flag.
+    Or start the bot directly with <code>python main.py</code>.
+  </li>
+  <li>
+    In the bot, load <code>resources/command_books/classic_explorer.py</code> (File &gt; Load
+    Command Book) and set your keys under Settings &gt; Keybindings.
   </li>
 </ol>
+
+<h2 align="center">
+  Tests
+</h2>
+
+<pre><code>python -m pip install pytest
+python -m pytest</code></pre>
+
+The tests run without the game. Add full-window Classic screenshots to
+<code>assets/classic/screenshots/</code> to also test detection on real frames.
