@@ -19,6 +19,12 @@ BR_OFFSET = (-5, -13)
 
 PLAYER_MATCH_THRESHOLD = 0.8
 
+# The minimap window's header shows the map's icon and name ("Victoria Road" / "The
+# Forest South of Ellinia") in the band from HEADER_TOP to HEADER_BOTTOM pixels above
+# the map area. The name never changes, so it is the most reliable way to tell maps apart.
+HEADER_TOP = 46
+HEADER_BOTTOM = 14
+
 
 def corner_templates():
     """Returns the (top-left, bottom-right) minimap corner templates."""
@@ -48,6 +54,16 @@ def find_minimap(frame):
         max(mm_tl[1] + pt_height, br[1] + BR_OFFSET[1])
     )
     return mm_tl, mm_br
+
+
+def crop_header(frame, corners):
+    """Returns the minimap window's map-name header (icon and name), or None."""
+
+    (x1, y1), (x2, _) = corners
+    top, bottom = y1 - HEADER_TOP, y1 - HEADER_BOTTOM
+    if top < 0 or bottom <= top or x2 <= x1:
+        return None
+    return frame[top:bottom, x1:x2]
 
 
 def crop_minimap(frame, corners):

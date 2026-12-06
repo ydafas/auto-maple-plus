@@ -119,6 +119,7 @@ class Capture:
                     # Package display information to be polled by GUI
                     self.minimap = {
                         'minimap': minimap,
+                        'header': mm_detect.crop_header(self.frame, (mm_tl, mm_br)),
                         'rune_active': config.bot.rune_active,
                         'rune_pos': config.bot.rune_pos,
                         'path': config.path,

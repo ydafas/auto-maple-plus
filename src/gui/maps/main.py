@@ -77,7 +77,7 @@ class CurrentMap(LabelFrame):
 
     def identify(self):
         if config.explorer is not None:
-            config.explorer.identify()
+            config.explorer.identify(verbose=True)
 
     def update_view(self):
         explorer = config.explorer

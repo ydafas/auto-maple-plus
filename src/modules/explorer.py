@@ -12,8 +12,11 @@ How it works:
 Unknown map: the bot stays where it is and attacks monsters that come into range.
 """
 
+import os
 import threading
 import time
+
+import cv2
 
 from src.common import classic, config, map_db, skill_profile
 from src.common.interfaces import Configurable
@@ -22,6 +25,9 @@ from src.common.vkeys import key_down, key_up, press
 from src.detection import monsters
 
 ARRIVE_TOLERANCE = 0.008        # How close (relative x) counts as "arrived" when walking
+
+
+MIN_PATROL_WIDTH = 0.03            # Platforms narrower than this (relative x) aren't patrolled
 
 
 class ExploreSettings(Configurable):
@@ -86,15 +92,23 @@ class Explorer:
             return None
         return config.capture.minimap.get('minimap')
 
-    def identify(self):
+    def _header(self):
+        if config.capture is None or not config.capture.minimap:
+            return None
+        return config.capture.minimap.get('header')
+
+    def identify(self, verbose=False):
         """Recognizes the current map. Returns its record or None."""
 
-        minimap = self._minimap()
+        minimap, header = self._minimap(), self._header()
         self.last_identify = time.time()
         if minimap is None:
             self.status = 'No minimap yet'
             return None
-        record, score = map_db.identify(minimap)
+        minimap = minimap.copy()
+        header = None if header is None else header.copy()
+        report = []
+        record, score = map_db.identify(minimap, header=header, report=report)
         if record is not None:
             if self.record is None or self.record['id'] != record['id']:
                 print(f"[~] Recognized map '{record['name']}' ({score:.2f})")
@@ -102,9 +116,33 @@ class Explorer:
             self.record = record
             self.status = f"Map: {record['name']}"
         else:
+            if self.record is not None or verbose or self.status != 'Unknown map (press F8 to learn it)':
+                self._report_unknown(minimap, header, report)
             self.record = None
             self.status = 'Unknown map (press F8 to learn it)'
         return self.record
+
+    @staticmethod
+    def _report_unknown(minimap, header, report):
+        """Prints how close each saved map came and saves what the bot saw, for checking."""
+
+        folder = os.path.join('debug', 'map')
+        try:
+            os.makedirs(folder, exist_ok=True)
+            cv2.imwrite(os.path.join(folder, 'live_minimap.png'), minimap)
+            if header is not None:
+                cv2.imwrite(os.path.join(folder, 'live_header.png'), header)
+        except (OSError, cv2.error):
+            pass
+        scores = ', '.join(f'{name}: {score:.2f} by {method} (needs {threshold:.2f})'
+                           for name, score, threshold, method in report) or 'no saved maps'
+        print(f'[~] Map not recognized. {scores}')
+        try:
+            with open(os.path.join(folder, 'scores.txt'), 'w') as f:
+                f.write(f'minimap size={minimap.shape} header='
+                        f'{None if header is None else header.shape}\n{scores}\n')
+        except OSError:
+            pass
 
     #################################
     #           Learning            #
@@ -120,7 +158,9 @@ class Explorer:
         if minimap is None:
             print('[!] Cannot learn: no minimap captured yet')
             return False
-        record, _ = map_db.identify(minimap)
+        header = self._header()
+        self.learn_images = (minimap.copy(), None if header is None else header.copy())
+        record, _ = map_db.identify(minimap, header=header)
         self.record = record or map_db.new_record(minimap)
         self.learner.reset()
         self.learning = True
@@ -134,7 +174,8 @@ class Explorer:
             self.status = 'Learning cancelled'
             return
         platforms, links = apply_to(self.learner, self.record)
-        map_db.save(self.record)
+        minimap, header = getattr(self, 'learn_images', (None, None))
+        map_db.save(self.record, minimap, header)
         self.visit_order = []
         self.status = f"Saved '{self.record['name']}': {platforms} platforms, {links} moves"
         print(f'[~] {self.status}')
@@ -291,8 +332,10 @@ class Explorer:
         margin = float(self.settings.get('edge_margin'))
         left, right = platform['x_min'] + margin, platform['x_max'] - margin
         x = config.player_pos[0]
-        if right - left < 0.01:
-            time.sleep(0.2)             # Tiny platform: just stand and fight
+        if right - left < MIN_PATROL_WIDTH:
+            if self.leave_sliver(platform):
+                return
+            time.sleep(0.2)             # A real ledge with no way off: stand and fight
             return
         if x >= right:
             self.patrol_dir = 'left'
@@ -300,6 +343,31 @@ class Explorer:
             self.patrol_dir = 'right'
         limit = left if self.patrol_dir == 'left' else right
         self.walk_to(limit, max_time=float(self.settings.get('walk_time')))
+
+    def leave_sliver(self, platform):
+        """
+        Moves off a platform too narrow to patrol (often just the uneven end of a floor)
+        onto the nearest wider one. Returns True if it moved.
+        """
+
+        wider = [p for p in self.record['platforms']
+                 if p['id'] != platform['id'] and p['x_max'] - p['x_min'] >= 2 * MIN_PATROL_WIDTH]
+        if not wider:
+            return False
+        for link in self.record['links']:
+            if link['from'] == platform['id'] and any(p['id'] == link['to'] for p in wider):
+                self.say(f"Leaving narrow platform {platform['id']} for platform {link['to']}")
+                self.follow(link)
+                return True
+        x, y = config.player_pos
+        level = [p for p in wider if abs(p['y'] - y) <= 0.03]
+        if not level:
+            return False
+        nearest = min(level, key=lambda p: min(abs(p['x_min'] - x), abs(p['x_max'] - x)))
+        target = nearest['x_min'] + 0.02 if nearest['x_min'] > x else nearest['x_max'] - 0.02
+        self.say(f"Leaving narrow platform {platform['id']} for platform {nearest['id']}")
+        self.walk_to(target)
+        return True
 
     def walk_to(self, target_x, max_time=4.0):
         """Walks towards TARGET_X until close, past it, stuck, or out of time."""

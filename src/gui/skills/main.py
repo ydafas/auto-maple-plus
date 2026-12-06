@@ -55,6 +55,22 @@ class Skills(Tab):
         self.potions_frame = PotionSettings(self)
         self.potions_frame.pack(side=tk.TOP, fill='x', padx=5, pady=5)
         self.refresh()
+        self.after(1500, self._autosave)
+
+    def _autosave(self):
+        """Saves changes on its own a moment after they are made, so nothing is lost."""
+
+        try:
+            jump = self.jump_key.get().strip().lower()
+            potions = self.potions_frame.collect(quiet=True)
+            if jump in vkeys.KEY_MAP and potions is not None:
+                changed = (jump != self.profile.get('jump_key')
+                           or self.skills_frame.skills != self.profile.get('skills')
+                           or potions != self.profile.get('potions'))
+                if changed:
+                    self.save()
+        finally:
+            self.after(1500, self._autosave)
 
     def _build_profile_row(self):
         row = LabelFrame(self, 'Profile')
@@ -140,7 +156,7 @@ class SkillsTable(LabelFrame):
                               ('Move down', lambda: self.move(1))):
             tk.Button(buttons, text=text, width=9, command=command).pack(side=tk.LEFT, padx=2)
         tk.Label(self, text='Attacks: the first enabled one is the default. Buffs recast '
-                            'automatically. Changes apply after Save.',
+                            'on their own. Changes save automatically.',
                  fg='gray30').pack(side=tk.TOP, pady=(0, 5))
 
     def show(self, skills):
@@ -310,7 +326,7 @@ class PotionSettings(LabelFrame):
         bottom.pack(side=tk.TOP, pady=(0, 5))
         tk.Button(bottom, text='Read bars now', command=self.read_now).pack(side=tk.LEFT, padx=4)
         tk.Label(bottom, text="'auto' finds each bar from its HP/MP label. 'Pick' sets a box "
-                              "by hand. Save to apply.", fg='gray30').pack(side=tk.LEFT, padx=4)
+                              "by hand. Changes save automatically.", fg='gray30').pack(side=tk.LEFT, padx=4)
 
     def show(self, potions):
         self.enabled.set(potions['enabled'])
@@ -323,8 +339,11 @@ class PotionSettings(LabelFrame):
             region = [int(v) for v in rule['region']]
             self.vars[bar]['region'].set('auto' if not any(region) else ', '.join(map(str, region)))
 
-    def collect(self):
-        """Validates the form and returns the potions dict, or None after showing an error."""
+    def collect(self, quiet=False):
+        """
+        Validates the form and returns the potions dict, or None after showing an error
+        (no error is shown when QUIET, e.g. while the user is still typing).
+        """
 
         try:
             potions = {'enabled': self.enabled.get(),
@@ -345,7 +364,8 @@ class PotionSettings(LabelFrame):
                                 'cooldown': float(self.vars[bar]['cooldown'].get()),
                                 'region': region}
         except ValueError as e:
-            messagebox.showerror('Potions', str(e) if str(e) else 'Check the potion numbers.')
+            if not quiet:
+                messagebox.showerror('Potions', str(e) if str(e) else 'Check the potion numbers.')
             return None
         return potions
 

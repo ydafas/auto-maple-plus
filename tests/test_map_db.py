@@ -74,3 +74,58 @@ def test_platform_lookup_and_paths():
     assert map_db.find_path(record, 2, 1)[0]['kind'] == 'rope'
     assert map_db.reachable(record, 1) == {0, 1, 2}
     assert map_db.find_path(record, 1, 1) == []
+
+
+def _window(path, shift=(0, 0)):
+    """Header and minimap crops from a frame, with the calibration shifted by SHIFT."""
+
+    frame = cv2.imread(path)
+    tl, br = minimap.find_minimap(frame)
+    dx, dy = shift
+    corners = ((tl[0] + dx, tl[1] + dy), (br[0] + dx, br[1] + dy))
+    return minimap.crop_minimap(frame, corners).copy(), minimap.crop_header(frame, corners).copy()
+
+
+ELLINIA = os.path.join('tests', 'fixtures', 'minimap_window_forest_south_of_ellinia.png')
+
+
+def test_header_tells_apart_maps_on_the_same_street(map_dir):
+    ell_map, ell_head = _window(ELLINIA)
+    south_map, south_head = _window(os.path.join(SHOTS, 'southern_forest.png'))
+    ell = map_db.new_record(ell_map, 'Forest South of Ellinia')
+    map_db.save(ell, ell_map, ell_head)
+    south = map_db.new_record(south_map, 'Southern Forest I')
+    map_db.save(south, south_map, south_head)
+
+    found, score = map_db.identify(ell_map, header=ell_head)
+    assert found['name'] == 'Forest South of Ellinia' and score > 0.95
+    found, _ = map_db.identify(south_map, header=south_head)
+    assert found['name'] == 'Southern Forest I'
+
+
+def test_recognition_survives_the_calibration_shifting(map_dir):
+    ell_map, ell_head = _window(ELLINIA)
+    map_db.save(map_db.new_record(ell_map, 'Ellinia'), ell_map, ell_head)
+    for shift in ((2, 0), (0, 2), (-3, 1), (3, -3)):
+        shifted_map, shifted_head = _window(ELLINIA, shift)
+        found, score = map_db.identify(shifted_map, header=shifted_head)
+        assert found is not None, (shift, score)
+        found, score = map_db.identify(shifted_map)        # Minimap picture alone
+        assert found is not None, (shift, score)
+
+
+def test_report_lists_every_map(map_dir):
+    ell_map, ell_head = _window(ELLINIA)
+    map_db.save(map_db.new_record(ell_map, 'Ellinia'), ell_map, ell_head)
+    report = []
+    map_db.identify(ell_map, header=ell_head, report=report)
+    assert report[0][0] == 'Ellinia' and report[0][3] == 'header'
+
+
+def test_delete_removes_pictures(map_dir):
+    ell_map, ell_head = _window(ELLINIA)
+    rec = map_db.new_record(ell_map, 'Ellinia')
+    map_db.save(rec, ell_map, ell_head)
+    assert os.path.isfile(map_db.image_path(rec['id'], 'header'))
+    map_db.delete(rec['id'])
+    assert not os.listdir(map_dir)
