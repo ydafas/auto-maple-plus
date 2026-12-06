@@ -1,5 +1,6 @@
 import tkinter as tk
 from src.gui.interfaces import Tab, LabelFrame
+from src.common import credentials
 from src.common.interfaces import Configurable
 
 class Automation(Tab):
@@ -81,7 +82,7 @@ class Autologin_Settings(LabelFrame):
                     command=self._on_change
                 ).grid(row=0, column =1, padx=5,pady=5, sticky="w")
 
-        tk.Label(self, text="World").grid(row=1, column=0, padx=5, pady=5)
+        tk.Label(self, text="World (down presses)").grid(row=1, column=0, padx=5, pady=5)
         self.f1 = tk.Entry(self, textvariable=self.auto_world)
         self.f1.grid(row=1,column=1, padx=5, pady=5)
         self.f1.bind("<KeyRelease>",self._on_change)
@@ -128,16 +129,60 @@ class Autologin_Settings(LabelFrame):
             self.showhidepw_btn.config(text = 'Hide Password')
 
 class AutomationParams(Configurable):
+    """
+    Automation settings. Login secrets are kept in the OS credential store
+    (src.common.credentials), not in the .settings pickle file.
+    """
+
+    SECRET_KEYS = ('auto_login_pw1', 'auto_2ndPW_pw2', 'auto_2FA_secretkey')
+
     DEFAULT_CONFIG = {
-        'auto_world': "Aquila",
+        'auto_world': "1",                  # Position of your world in the world list (1 = top)
         'revive_when_dead_toggle': False,
-        'auto_cc_toggle': False,        
+        'auto_cc_toggle': False,
         'auto_pause_in_town_toggle': False,
-        'auto_cancel_rune_toggle' : False,
-        'auto_login_username':"NULL",
+        'auto_cancel_rune_toggle': False,
+        'auto_login_username': "",
         'auto_login2FA_toggle': False,
-        'auto_login_pw1':"NULL",
+        'auto_login_pw1': "",
         "auto_2ndPW_toggle": False,
-        "auto_2ndPW_pw2":"NULL",
-        "auto_2FA_secretkey":"NULL"
+        "auto_2ndPW_pw2": "",
+        "auto_2FA_secretkey": ""
     }
+
+    def load_config(self):
+        super().load_config()
+        self._migrate_plaintext_secrets()
+
+    def _migrate_plaintext_secrets(self):
+        """Moves secrets saved in plain text by older versions into the credential store."""
+
+        migrated = False
+        for key in self.SECRET_KEYS:
+            value = self.config.get(key) or ''
+            if value and value != 'NULL':
+                if credentials.set(key, value):
+                    print(f'[~] Moved {key} from .settings into the Windows credential store')
+                    self.config[key] = ''
+                    migrated = True
+            elif value == 'NULL':
+                self.config[key] = ''
+                migrated = True
+        if migrated:
+            Configurable.save_config(self)
+
+    def save_config(self):
+        for key in self.SECRET_KEYS:        # Never write secrets to disk
+            self.config[key] = ''
+        super().save_config()
+
+    def get(self, key):
+        if key in self.SECRET_KEYS:
+            return credentials.get(key)
+        return super().get(key)
+
+    def set(self, key, value):
+        if key in self.SECRET_KEYS:
+            credentials.set(key, value)
+            return
+        super().set(key, value)

@@ -1,22 +1,60 @@
-import pyautogui
-import mss
-import cv2
-import src.common.config as config, src.common.utils as utils
-import src.gui.automation as automation
-from src.gui.automation.main import AutomationParams
-import pyotp
-import time
-import random
+"""Login, 2nd-password and revive automation driven by on-screen templates."""
 
-# The Elite Boss's warning sign
-REVIVE_TEMPLATE = cv2.imread('assets/revive.png', 0)
-MAPLE_ID_FIELD = cv2.imread('assets/mapleIDField.png', 0)
-PASSWORD_FIELD = cv2.imread('assets/passwordField.png', 0)
-WORLD = cv2.imread('assets/aquila.png', 0)
+import random
+import time
+
+import cv2
+import pyautogui
+import pyotp
+
+import src.common.config as config
+import src.common.utils as utils
+from src.common import templates
+from src.gui.automation.main import AutomationParams
+
+REVIVE_TEMPLATE = templates.load('revive.png')
+MAPLE_ID_FIELD = templates.load('mapleIDField.png')
+PASSWORD_FIELD = templates.load('passwordField.png')
+
+# Older settings stored the world by name (modern GMS worlds). Kept for compatibility.
+LEGACY_WORLD_PRESSES = {
+    "aquila": 4,
+    "bootes": 3,
+    "cassiopeia": 2,
+    "delphinus": 1
+}
+
+# Channels to pick from at random, and how many channels each row of the picker shows
+CHANNEL_COUNT = 20
+CHANNELS_PER_ROW = 5
+
+
+def world_down_presses(setting):
+    """Converts the World setting into the number of down-arrow presses in the world list."""
+
+    setting = str(setting).strip().lower()
+    if setting in LEGACY_WORLD_PRESSES:
+        return LEGACY_WORLD_PRESSES[setting]
+    try:
+        return max(0, int(setting))
+    except ValueError:
+        print(f"[!] World setting '{setting}' is not a number; using the first world")
+        return 0
+
+
+def channel_moves(channel, per_row=CHANNELS_PER_ROW):
+    """Returns (down, right) arrow presses to reach 1-based CHANNEL from the top-left one."""
+
+    index = channel - 1
+    return index // per_row, index % per_row
+
 
 def autoRevive():
     frame = config.capture.frame #entire screen
-    okButtonPos = utils.multi_match(frame, REVIVE_TEMPLATE, 0.8)[0]
+    matches = utils.multi_match(frame, REVIVE_TEMPLATE, 0.8)
+    if not matches:
+        return
+    okButtonPos = matches[0]
     pyautogui.click(x=okButtonPos[0]+config.capture.window["left"],y=okButtonPos[1]+config.capture.window["top"])
     pyautogui.move(0,50)
 
@@ -27,15 +65,11 @@ def autoLogin():
         username = AutomationParams('Automation Settings').get("auto_login_username")
         password = AutomationParams('Automation Settings').get("auto_login_pw1")
         secretKey = AutomationParams('Automation Settings').get("auto_2FA_secretkey")
-        world = (AutomationParams('Automation Settings').get("auto_world")).lower()
+        world = AutomationParams('Automation Settings').get("auto_world")
+        if not username or not password:
+            print("[!] Auto-login skipped: username or password is not set")
+            return
 
-        w2press = {
-            "aquila":4,
-            "bootes":3,
-            "cassiopeia":2,
-            "delphinus":1
-        }
-        
         #input username
         usernamePos = utils.multi_match(frame, MAPLE_ID_FIELD, threshold=0.8)
         if usernamePos != []:
@@ -51,22 +85,20 @@ def autoLogin():
             pyautogui.press("enter")
             time.sleep(0.5)
 
-            #input OTP
-            totp = pyotp.TOTP(secretKey)
-            pyautogui.write(totp.now())
-            time.sleep(0.5)
-            pyautogui.press("enter")
+            #input OTP (only if a 2FA secret key is set)
+            if secretKey:
+                totp = pyotp.TOTP(secretKey)
+                pyautogui.write(totp.now())
+                time.sleep(0.5)
+                pyautogui.press("enter")
             time.sleep(2)
 
             #choose world
-            numPress = w2press[world]
-            pyautogui.press("down",presses=numPress)
+            pyautogui.press("down", presses=world_down_presses(world))
             time.sleep(0.5)
             pyautogui.press("enter")
             #choose channel
-            desiredChannel = random.randint(1,30)
-            downMoves = int(round(desiredChannel/5,0))
-            rightMoves = int(desiredChannel%5)
+            downMoves, rightMoves = channel_moves(random.randint(1, CHANNEL_COUNT))
             pyautogui.press("down",presses=downMoves)
             pyautogui.press("right",presses=rightMoves)
             pyautogui.press("enter")
@@ -82,6 +114,9 @@ def auto2ndPW():
     xoffset = config.capture.window["left"]
     yoffset = config.capture.window["top"]
 
+    if not secondPassword:
+        print("[!] Auto 2nd password skipped: 2nd password is not set")
+        return
     shiftPos = cv2.imread("assets/onscreenKB/shift.png",0)
 
     for char in secondPassword:
