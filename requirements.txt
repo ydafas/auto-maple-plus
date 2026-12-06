@@ -1,20 +1,22 @@
-discord.py==2.3.2
-discord.py==1.7.3
-GitPython==3.1.32
-GitPython==3.1.42
-interception_python==0.0.1
-keyboard==0.13.5
-mss==9.0.1
-numpy==1.25.2
-numpy==1.22.1
-opencv_python==4.8.0.76
-opencv_python==4.5.5.62
-opencv_python_headless==4.8.0.76
-Pillow==10.0.0
+# Auto Maple (Classic World fork) - tested target: Python 3.11, 64-bit Windows 10/11
+# Install with:  python -m pip install -r requirements.txt
+
+numpy==1.26.4
+opencv-python-headless==4.9.0.80
 Pillow==10.2.0
+mss==9.0.1
+keyboard==0.13.5
 PyAutoGUI==0.9.54
-PyAutoGUI==0.9.53
-pygame==2.5.1
-pyotp==2.9.0
-pytz==2023.3
 pywin32==306
+
+# Discord alerts (optional feature, imported at start-up)
+discord.py==2.3.2
+pytz==2024.1
+
+# Auto-login: TOTP codes and secure credential storage in Windows Credential Manager
+pyotp==2.9.0
+keyring==25.1.0
+
+# Optional: Interception kernel driver backend for key presses.
+# The bot falls back to standard Windows input if the driver is not installed.
+interception-python==1.13.6
