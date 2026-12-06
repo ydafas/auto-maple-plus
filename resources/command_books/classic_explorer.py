@@ -15,7 +15,7 @@ Leave a key empty in Settings > Keybindings to switch that action off.
 Routine commands provided:
     Attack(direction, attacks=1, repetitions=1)    e.g.  attack, left, 3
     Skill(key_name, presses=1)                      e.g.  skill, SKILL_2, 2
-    Jump(direction='none')
+    Hop(direction='none')     jumps in place or towards a direction (e.g. hop, left)
     Move/Adjust come from Auto Maple; Buff runs on its own timer.
 """
 
@@ -175,7 +175,7 @@ class Skill(Command):
             press(key, self.presses, up_time=0.25)
 
 
-class Jump(Command):
+class Hop(Command):
     """Jumps in place, or towards DIRECTION if given."""
 
     def __init__(self, direction='none'):

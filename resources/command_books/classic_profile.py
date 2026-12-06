@@ -14,7 +14,7 @@ Routine commands:
     Skill(name, presses=0)
         Use any profile skill by name (presses=0 uses the profile's value).
                                             e.g.  skill, Energy Bolt
-    Jump(direction='none')
+    Hop(direction='none')     jumps in place or towards a direction (e.g. hop, left)
     Buff runs automatically: each buff is recast just before its duration runs out.
 """
 
@@ -187,7 +187,7 @@ class Skill(Command):
             use_skill(skill, self.presses or None)
 
 
-class Jump(Command):
+class Hop(Command):
     """Jumps in place, or towards DIRECTION if given."""
 
     def __init__(self, direction='none'):
