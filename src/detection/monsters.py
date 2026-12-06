@@ -130,3 +130,54 @@ def targets_in_range(blobs, player, h_range, v_range):
             hits.append((dx, dy, area))
     hits.sort(key=lambda h: abs(h[0]))
     return hits
+
+
+class SpotMemory:
+    """
+    Remembers where the bot keeps attacking. Something that still moves after many
+    attacks in the same spot isn't a monster it can kill (spinning mesos, animated
+    scenery, a monster out of reach), so that spot is ignored for a while.
+    Positions are screen pixels, so call clear() whenever the camera moves.
+    """
+
+    def __init__(self, cell=48, max_rounds=4, ignore_for=15.0):
+        self.cell = cell
+        self.max_rounds = max_rounds
+        self.ignore_for = ignore_for
+        self.rounds = {}
+        self.ignored = {}
+
+    def _key(self, pos):
+        return int(pos[0]) // self.cell, int(pos[1]) // self.cell
+
+    def _near(self, table, pos):
+        kx, ky = self._key(pos)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                if (kx + dx, ky + dy) in table:
+                    return kx + dx, ky + dy
+        return None
+
+    def is_ignored(self, pos, now):
+        key = self._near(self.ignored, pos)
+        if key is None:
+            return False
+        if now >= self.ignored[key]:
+            del self.ignored[key]
+            return False
+        return True
+
+    def attacked(self, pos, now):
+        """Counts a round of attacks at POS. Returns True if POS is now ignored."""
+
+        key = self._near(self.rounds, pos) or self._key(pos)
+        self.rounds[key] = self.rounds.get(key, 0) + 1
+        if self.rounds[key] >= self.max_rounds:
+            del self.rounds[key]
+            self.ignored[key] = now + self.ignore_for
+            return True
+        return False
+
+    def clear(self):
+        self.rounds.clear()
+        self.ignored.clear()

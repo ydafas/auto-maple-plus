@@ -20,6 +20,7 @@ SETTING_FIELDS = (
     ('platform_time', 'Time per platform (s)', float),
     ('min_area', 'Smallest monster (px area)', int),
     ('max_area', 'Largest monster (px area)', int),
+    ('max_rounds_per_spot', 'Give up on a spot after (rounds)', int),
 )
 
 

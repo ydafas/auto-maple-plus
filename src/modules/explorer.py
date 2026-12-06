@@ -33,6 +33,7 @@ class ExploreSettings(Configurable):
         'walk_time': 0.4,           # Seconds per patrol step
         'platform_time': 40,        # Seconds on one platform before moving to the next
         'attacks_per_target': 3,
+        'max_rounds_per_spot': 4,   # Rounds of attacks on one spot before ignoring it
         'min_area': monsters.MIN_BLOB_AREA,
         'max_area': monsters.MAX_BLOB_AREA,
         'edge_margin': 0.02,        # Stay this far (relative x) from platform edges
@@ -53,6 +54,9 @@ class Explorer:
         self.platform_since = 0.0
         self.visit_order = []
         self.last_identify = 0.0
+        self.spots = monsters.SpotMemory()
+        self.last_player = (0, 0)
+        self.last_targets = []
 
         self.ready = False
         self.thread = threading.Thread(target=self._learn_loop)
@@ -69,6 +73,7 @@ class Explorer:
         self.platform_id = None
         self.visit_order = []
         self.last_identify = time.time() - 4
+        self.spots.clear()
 
     def active(self):
         return bool(self.settings.get('enabled')) and classic.enabled('auto_explore')
@@ -153,8 +158,15 @@ class Explorer:
 
         targets = self.scan()
         if targets:
-            self.attack(targets[0][0])
+            dx, dy, _ = targets[0]
+            self.attack(dx)
+            px, py = self.last_player
+            self.spots.max_rounds = max(1, int(self.settings.get('max_rounds_per_spot')))
+            if self.spots.attacked((px + dx, py + dy), time.time()):
+                print(f'[~] Still moving after {self.spots.max_rounds} rounds of attacks; '
+                      'ignoring that spot for a while')
             return
+        self.spots.rounds.clear()       # Nothing left to hit: start counting afresh
 
         if self.record is None or not self.record['platforms']:
             time.sleep(0.2)             # Unknown map: hold position and wait for monsters
@@ -203,6 +215,10 @@ class Explorer:
         targets = monsters.targets_in_range(blobs, player,
                                             float(self.settings.get('h_range')),
                                             float(self.settings.get('v_range')))
+        now = time.time()
+        targets = [t for t in targets
+                   if not self.spots.is_ignored((player[0] + t[0], player[1] + t[1]), now)]
+        self.last_player = player
         if details is not None:
             details.update(debug or {})
             details.update(first=first, second=second, player=player, found=found,
@@ -323,6 +339,7 @@ class Explorer:
 
     def follow(self, link):
         """Repeats one learned move between platforms."""
+        self.spots.clear()                  # The camera moves to a new platform
 
         self.walk_to(link['depart_x'])
         target = map_db.platform_by_id(self.record, link['to'])
