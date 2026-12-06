@@ -53,8 +53,8 @@ gameplay) and drop modern-GMS support.
 3. **Confirm which systems exist in Classic World** and flip flags in
    `src/common/classic.py` accordingly (lie detector, runes, Cash Shop and so on).
 4. **Check HP/MP readings live** with "Read bars now" (bars are found automatically
-   from their labels). The empty-bar colour is assumed gray; confirm with a
-   screenshot taken after losing HP.
+   from their labels). Confirmed on a real screenshot: MP 72/617 reads 11%, and the
+   empty part of the bar is gray (#B9B9B9).
 5. **Verify skill durations** (Magic Guard is a placeholder) from in-game tooltips.
 6. **Record routines and layouts** for Classic maps in `resources/routines/` and
    `resources/layouts/`.

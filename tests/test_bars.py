@@ -53,3 +53,14 @@ def test_unset_region_returns_none():
     frame = np.zeros((10, 10, 3), np.uint8)
     assert bars.read_hp(frame, [0, 0, 0, 0]) is None
     assert bars.read_hp(None, [0, 0, 5, 5]) is None
+
+
+def test_real_status_bar_with_low_mp():
+    """Real Classic status bar (HP 456/456, MP 72/617), padded into a full-size window."""
+    import os
+    import cv2
+    strip = cv2.imread(os.path.join('tests', 'fixtures', 'status_bar_mp_72_of_617.png'))
+    frame = np.zeros((801, 1367, 3), np.uint8)
+    frame[801 - strip.shape[0]:, :strip.shape[1]] = strip
+    assert bars.read_hp(frame) == pytest.approx(456 / 456, abs=0.02)
+    assert bars.read_mp(frame) == pytest.approx(72 / 617, abs=0.02)
