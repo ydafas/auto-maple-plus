@@ -6,6 +6,7 @@ from src.modules.capture import Capture
 from src.modules.notifier import Notifier
 from src.modules.watcher import Watcher
 from src.modules.listener import Listener
+from src.modules.potions import Potions
 from src.modules.gui import GUI
 
 
@@ -14,6 +15,7 @@ capture = Capture()
 notifier = Notifier()
 listener = Listener()
 watcher = Watcher()
+potions = Potions()
 
 bot.start()
 while not bot.ready:
@@ -30,6 +32,10 @@ while not notifier.ready:
 watcher.start()
 while not watcher.ready:
     time.sleep(0.01)      
+
+potions.start()
+while not potions.ready:
+    time.sleep(0.01)
 
 listener.start()
 while not listener.ready:

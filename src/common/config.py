@@ -41,6 +41,9 @@ capture = None
 # Shares the keyboard listener
 listener = None
 
+# Shares the HP/MP potion monitor
+potions = None
+
 # Shares the gui to all modules
 gui = None
 

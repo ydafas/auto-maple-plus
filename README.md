@@ -19,8 +19,8 @@ with simulated key presses and OpenCV template matching on the minimap.
   `.settings/`. Old plain-text values are moved automatically on first start.
 - **The Interception driver is optional.** Key presses use it when installed and fall
   back to standard Windows input otherwise (`src/common/vkeys.py`).
-- **A generic Classic command book** (`resources/command_books/classic_explorer.py`)
-  that walks and jumps, with optional Teleport, attacks, buffs and potions.
+- **Skills & Potions tab**: edit skills, keys, buff durations and auto-potion rules per
+  character profile, no code changes needed. The default profile is a Classic Magician.
 - **Offline tests** (`python -m pytest`) and tools to check templates against saved
   screenshots (`tools/`).
 
@@ -210,10 +210,27 @@ Below is a summary of the most commonly used routine components:
     Or start the bot directly with <code>python main.py</code>.
   </li>
   <li>
-    In the bot, load <code>resources/command_books/classic_explorer.py</code> (File &gt; Load
-    Command Book) and set your keys under Settings &gt; Keybindings.
+    In the bot, load <code>resources/command_books/classic_profile.py</code> (File &gt; Load
+    Command Book), then open the <b>Skills &amp; Potions</b> tab to set your skills, buff
+    durations and potion rules.
   </li>
 </ol>
+
+<h2 align="center">
+  Skills &amp; Potions
+</h2>
+
+Skills, keys, buff durations and potions live in a <b>profile</b> (<code>resources/profiles/*.json</code>),
+edited in the <b>Skills &amp; Potions</b> tab. The default profile is a level ~20 Classic Magician
+(Magic Claw, Energy Bolt, Magic Guard, Magic Armor, and Teleport for when you reach 2nd job).
+
+<ul>
+  <li><b>Attack</b> skills are used by the routine's <code>attack</code> command; the first enabled one is the default (<code>attack, left, repetitions=3</code> or <code>attack, right, skill=Energy Bolt</code>).</li>
+  <li><b>Buff</b> skills are recast automatically a few seconds before their duration runs out.</li>
+  <li><b>Move</b> skills (Teleport) replace jumping for movement when enabled.</li>
+  <li><b>Other</b> skills run only when a routine calls them: <code>skill, Skill Name</code>.</li>
+  <li><b>Potions</b>: set the potion key and the HP/MP percentage to drink below, then click <b>Pick</b> and drag a box around each bar on the game screen. <b>Read bars now</b> shows the current reading. Tick <b>Auto-potion</b> and click <b>Save</b>.</li>
+</ul>
 
 <h2 align="center">
   Tests

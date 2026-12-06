@@ -38,7 +38,10 @@ gameplay) and drop modern-GMS support.
    three disconnect scans overwrote one another's flag; `press(..., down_time=...)`
    calls broke with the Interception backend; the channel picker could compute an
    impossible row; the revive helper crashed when the button was not on screen.
-9. Offline tests and tools (`tools/check_templates.py`, `tools/detect_screenshot.py`).
+9. Skill/potion profiles with a 'Skills & Potions' GUI tab, a profile-driven command
+   book (`classic_profile.py`), HP/MP bar reading and an auto-potion thread. The default
+   profile is a level ~20 Classic Magician.
+10. Offline tests and tools (`tools/check_templates.py`, `tools/detect_screenshot.py`).
 
 ## Still needed (requires the live game)
 
@@ -48,9 +51,12 @@ gameplay) and drop modern-GMS support.
    `tools/detect_screenshot.py`.
 3. **Confirm which systems exist in Classic World** and flip flags in
    `src/common/classic.py` accordingly (lie detector, runes, Cash Shop and so on).
-4. **Write class-specific command books** by copying `classic_explorer.py`.
-5. **Record routines and layouts** for Classic maps in `resources/routines/` and
+4. **Calibrate HP/MP bars**: pick each bar's region in the Skills & Potions tab and check
+   that a full bar reads near 100%; tune `HP_RANGES`/`MP_RANGES` in
+   `src/detection/bars.py` if not.
+5. **Verify skill durations** (Magic Guard is a placeholder) from in-game tooltips.
+6. **Record routines and layouts** for Classic maps in `resources/routines/` and
    `resources/layouts/`.
-6. **Confirm the auto-login flow** (world list order, channel count) on Classic's
+7. **Confirm the auto-login flow** (world list order, channel count) on Classic's
    login screens, then adjust `CHANNEL_COUNT` / `CHANNELS_PER_ROW` in
    `src/modules/automation.py`.

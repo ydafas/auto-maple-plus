@@ -21,9 +21,13 @@ src/common/classic.py       Profile + FEATURES flags (modern-only systems defaul
 src/common/templates.py     Template registry: assets/classic/ first, then assets/
 src/common/vkeys.py         Key/mouse input (Interception if installed, else SendInput)
 src/common/credentials.py   Secrets in the OS credential store (keyring)
+src/common/skill_profile.py Skill/potion profiles (resources/profiles/*.json) + skill timers
 src/common/config.py        Shared global state and flags
 src/common/settings.py      Routine-tunable settings
 src/detection/minimap.py    Pure minimap/player detection (testable offline)
+src/detection/bars.py       Pure HP/MP bar reading (testable offline)
+src/modules/potions.py      Auto-potion thread driven by the active profile
+src/gui/skills/main.py      'Skills & Potions' tab that edits profiles
 src/modules/capture.py      Screen capture loop (Windows only)
 src/modules/bot.py          Routine interpreter loop
 src/modules/watcher.py      Screen scans -> config flags
@@ -33,7 +37,9 @@ src/modules/automation.py   Auto-login / 2nd password / revive
 src/runesolvercore/         Rune + Cash Shop helpers (only imported when enabled)
 src/routine/                Routine and layout engine (components.Move etc.)
 src/gui/                    Tkinter GUI
-resources/command_books/    Command books (classic_explorer.py is the Classic template)
+resources/command_books/    classic_profile.py (skills from the profile; preferred) and
+                            classic_explorer.py (fixed keys, template for custom books)
+resources/profiles/         Skill/potion profiles; classic_magician.json is the default
 resources/routines/, layouts/, keybindings/   User data
 assets/classic/             Classic World templates + screenshots/ for offline tests
 tools/                      check_templates.py, detect_screenshot.py
@@ -55,6 +61,7 @@ python tools/detect_screenshot.py PATH # run minimap detection on a screenshot
 - Load images only through `templates.load(name)`; register new templates in
   `templates.REGISTRY` with the feature flag that needs them.
 - Gate any feature that depends on a game system with `classic.enabled('<flag>')`.
+- Skills and potions belong in profiles, not hard-coded in command books.
 - Press keys only through `src.common.vkeys` (`press`, `key_down`, `key_up`, `click`).
 - Windows-only imports (`ctypes.windll`, `winsound`, `win32com`, `pyautogui`) must stay
   out of modules that tests import (`src/common/*`, `src/detection/*`).

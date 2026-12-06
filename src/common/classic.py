@@ -29,6 +29,7 @@ FEATURES = {
     'disconnect_detection': True,   # Detect the disconnect dialog
     'auto_login': True,             # Login automation (still needs its toggle in the Automation tab)
     'pet_feeding': True,            # Press the pet food key on an interval
+    'auto_potions': True,           # Drink potions from HP/MP bar readings (set up in Skills & Potions)
 
     # Modern-only systems: OFF until confirmed in Classic World.
     'runes': False,                 # Rune detection and arrow-key solving (added 2015)
