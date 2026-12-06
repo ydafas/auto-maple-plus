@@ -66,11 +66,13 @@ def make_name_tag_template(crop):
 
 
 def find_motion(frame_a, frame_b, player=None, ignore=(), min_area=MIN_BLOB_AREA,
-                max_area=MAX_BLOB_AREA):
+                max_area=MAX_BLOB_AREA, debug=None):
     """
     Finds moving things between two screenshots taken a moment apart.
     :param player:  (x, y) of the character's feet; motion around it is ignored.
     :param ignore:  Extra (x, y, w, h) rectangles to ignore, e.g. the minimap window.
+    :param debug:   Optional dict; filled with the motion mask, the changed share of the
+                    screen and every blob found (before the size filter).
     :return:        A list of (x, y, area) blobs, where (x, y) is the blob's bottom-centre,
                     or None if the camera moved between the shots.
     """
@@ -90,7 +92,12 @@ def find_motion(frame_a, frame_b, player=None, ignore=(), min_area=MIN_BLOB_AREA
         half, above, below = PLAYER_BOX
         changed[max(0, py - above):py + below, max(0, px - half):px + half] = 0
 
-    if np.count_nonzero(changed) > CAMERA_MOVED_RATIO * changed.size:
+    ratio = np.count_nonzero(changed) / changed.size
+    if debug is not None:
+        debug['ratio'] = ratio
+        debug['mask'] = changed
+        debug['boxes'] = []
+    if ratio > CAMERA_MOVED_RATIO:
         return None
 
     changed = cv2.morphologyEx(changed, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
@@ -98,6 +105,8 @@ def find_motion(frame_a, frame_b, player=None, ignore=(), min_area=MIN_BLOB_AREA
     blobs = []
     for i in range(1, count):
         x, y, w, h, area = stats[i]
+        if debug is not None:
+            debug['boxes'].append((int(x), int(y), int(w), int(h), int(area)))
         if min_area <= area <= max_area:
             blobs.append((int(x + w // 2), int(y + h), int(area)))
     return blobs

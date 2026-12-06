@@ -175,28 +175,40 @@ class Explorer:
             self.platform_since = now
         self.patrol(platform)
 
-    def scan(self):
-        """Takes two screenshots a moment apart and returns monsters in attack range."""
+    def scan(self, details=None):
+        """
+        Takes two screenshots a moment apart and returns monsters in attack range.
+        :param details:     Optional dict; filled with the frames, the character position
+                            and the raw motion data, for the Test monster scan button.
+        """
 
         if config.capture is None or config.capture.frame is None:
             return []
-        blobs, player = None, None
-        for _ in range(3):              # The camera keeps easing for a moment after moving
+        blobs, player, found = None, None, None
+        debug = {} if details is not None else None
+        for attempt in range(3):        # The camera keeps easing for a moment after moving
             first = config.capture.frame.copy()
             time.sleep(float(self.settings.get('scan_delay')))
             second = config.capture.frame.copy()
-            player = monsters.locate_player(second)
+            found = player = monsters.locate_player(second)
             if player is None:
                 height, width = second.shape[:2]
                 player = (width // 2, int(height * 0.62))   # The camera roughly centres the character
             blobs = monsters.find_motion(first, second, player, ignore=self._ignore_regions(),
                                          min_area=int(self.settings.get('min_area')),
-                                         max_area=int(self.settings.get('max_area')))
+                                         max_area=int(self.settings.get('max_area')),
+                                         debug=debug)
             if blobs is not None:
                 break
-        return monsters.targets_in_range(blobs, player,
-                                         float(self.settings.get('h_range')),
-                                         float(self.settings.get('v_range')))
+        targets = monsters.targets_in_range(blobs, player,
+                                            float(self.settings.get('h_range')),
+                                            float(self.settings.get('v_range')))
+        if details is not None:
+            details.update(debug or {})
+            details.update(first=first, second=second, player=player, found=found,
+                           blobs=blobs, targets=targets, attempts=attempt + 1,
+                           same_frame=bool((first == second).all()))
+        return targets
 
     def _ignore_regions(self):
         """The minimap window shows moving dots, so it is excluded from motion detection."""

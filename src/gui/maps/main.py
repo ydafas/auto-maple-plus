@@ -240,13 +240,66 @@ class ExploreOptions(LabelFrame):
         if config.explorer is None or config.capture is None or config.capture.frame is None:
             messagebox.showinfo('Monster scan', 'No game screen captured yet.')
             return
-        frame = config.capture.frame
-        player = monsters.locate_player(frame)
-        targets = config.explorer.scan()
+        details = {}
+        targets = config.explorer.scan(details)
+        player = details.get('found')
         where = f'Character found at {player}.' if player else \
             'Character name tag NOT found (use Capture my name tag).'
+        if details.get('same_frame'):
+            motion = 'The two screenshots were identical, so the screen capture is not updating.'
+        elif details.get('blobs') is None:
+            motion = (f"The whole screen changed ({details.get('ratio', 0):.0%}), "
+                      'so it looked like the camera was moving.')
+        else:
+            boxes = details.get('boxes', [])
+            motion = (f"{details.get('ratio', 0):.1%} of the screen changed; {len(boxes)} moving "
+                      f"spot(s), {len(details['blobs'])} of monster size.")
         if targets:
             sides = ', '.join(f"{'left' if dx < 0 else 'right'} {abs(dx)} px" for dx, _, _ in targets[:5])
-            self.result.set(f'{where} {len(targets)} moving thing(s) in range: {sides}.')
+            found = f'{len(targets)} in range: {sides}.'
         else:
-            self.result.set(f'{where} Nothing moving in range right now.')
+            found = 'Nothing in range.'
+        folder = save_scan_debug(details, config.explorer.settings)
+        self.result.set(f'{where} {motion} {found} Debug images: {folder}')
+
+
+DEBUG_DIR = os.path.join('debug', 'monster_scan')
+
+
+def save_scan_debug(details, settings):
+    """Writes the two screenshots, the motion mask and an annotated overlay for checking."""
+
+    os.makedirs(DEBUG_DIR, exist_ok=True)
+    first, second = details.get('first'), details.get('second')
+    if first is None or second is None:
+        return DEBUG_DIR
+    cv2.imwrite(os.path.join(DEBUG_DIR, 'first.png'), first)
+    cv2.imwrite(os.path.join(DEBUG_DIR, 'second.png'), second)
+    if details.get('mask') is not None:
+        cv2.imwrite(os.path.join(DEBUG_DIR, 'mask.png'), details['mask'])
+
+    overlay = second[:, :, :3].copy()
+    px, py = details.get('player') or (0, 0)
+    h_range, v_range = int(float(settings.get('h_range'))), int(float(settings.get('v_range')))
+    min_area, max_area = int(settings.get('min_area')), int(settings.get('max_area'))
+    # Blue: where an attack can reach
+    cv2.rectangle(overlay, (px - h_range, py - v_range), (px + h_range, py + v_range), (255, 128, 0), 1)
+    # Magenta: the character (green-ish if found from the name tag)
+    colour = (0, 255, 0) if details.get('found') else (255, 0, 255)
+    cv2.circle(overlay, (px, py), 6, colour, 2)
+    # Every moving spot: yellow if too small/big, red if monster size
+    for x, y, w, h, area in details.get('boxes', []):
+        ok = min_area <= area <= max_area
+        cv2.rectangle(overlay, (x, y), (x + w, y + h), (0, 0, 255) if ok else (0, 255, 255), 1)
+        cv2.putText(overlay, str(area), (x, max(10, y - 2)), cv2.FONT_HERSHEY_SIMPLEX, 0.35,
+                    (0, 0, 255) if ok else (0, 255, 255), 1)
+    cv2.imwrite(os.path.join(DEBUG_DIR, 'overlay.png'), overlay)
+    with open(os.path.join(DEBUG_DIR, 'summary.txt'), 'w') as f:
+        f.write(f"player={details.get('player')} found={details.get('found')}\n")
+        f.write(f"ratio={details.get('ratio')} attempts={details.get('attempts')} "
+                f"same_frame={details.get('same_frame')}\n")
+        f.write(f"boxes={details.get('boxes')}\n")
+        f.write(f"targets={details.get('targets')}\n")
+        f.write(f"frame_shape={second.shape}\n")
+    return os.path.abspath(DEBUG_DIR)
+
