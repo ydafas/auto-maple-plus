@@ -169,13 +169,22 @@ class Explorer:
         self.spots.rounds.clear()       # Nothing left to hit: start counting afresh
 
         if self.record is None or not self.record['platforms']:
-            time.sleep(0.2)             # Unknown map: hold position and wait for monsters
+            self.say('Map not recognized - standing still and attacking what comes close. '
+                     'Press F5, or learn this map with F8.')
+            time.sleep(0.2)
             return
 
         platform = map_db.platform_at(self.record, config.player_pos)
         if platform is None:
-            time.sleep(0.15)            # In the air or somewhere unlearned
+            self.off_platform = getattr(self, 'off_platform', 0) + 1
+            if self.off_platform > 20:  # ~3 s: not just a jump or a fall
+                pos = tuple(round(v, 3) for v in config.player_pos)
+                self.say(f"Not on a learned platform of '{self.record['name']}' at {pos} - "
+                         'learn this spot with F8.')
+            time.sleep(0.15)
             return
+        self.off_platform = 0
+        self.say(f"Patrolling platform {platform['id']} of '{self.record['name']}'")
 
         now = time.time()
         if platform['id'] != self.platform_id:
@@ -186,6 +195,13 @@ class Explorer:
                 return
             self.platform_since = now
         self.patrol(platform)
+
+    def say(self, message):
+        """Sets the status shown in the GUI and prints it once when it changes."""
+
+        if message != self.status:
+            print(f'[~] Explore: {message}')
+        self.status = message
 
     def scan(self, details=None):
         """

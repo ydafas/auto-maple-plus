@@ -139,11 +139,29 @@ def _sendinput_setup():
     _user32, _Input, _KeyboardInput = user32, Input, KeyboardInput
 
 
+# Keys that share a scan code with a numpad key and are told apart by the "extended"
+# flag: arrows, Insert/Delete/Home/End/Page Up/Page Down, right Ctrl/Alt, Num Lock,
+# numpad divide. Without the flag, games that read scan codes see Left as Numpad 4.
+EXTENDED_VKS = frozenset({0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E,
+                          0xA3, 0xA5, 0x90, 0x6F})
+KEYEVENTF_EXTENDEDKEY = 0x0001
+KEYEVENTF_KEYUP = 0x0002
+
+
+def key_flags(vk, up):
+    """SendInput flags for virtual-key VK."""
+
+    flags = KEYEVENTF_KEYUP if up else 0
+    if vk in EXTENDED_VKS:
+        flags |= KEYEVENTF_EXTENDEDKEY
+    return flags
+
+
 def _send_key(key, up):
     _sendinput_setup()
     vk = KEY_MAP[key]
     scan = _user32.MapVirtualKeyExW(vk, 0, 0)   # MAPVK_VK_TO_VSC
-    flags = 0x0002 if up else 0                 # KEYEVENTF_KEYUP
+    flags = key_flags(vk, up)
     event = _Input(type=1, ki=_KeyboardInput(wVk=vk, wScan=scan, dwFlags=flags))
     _user32.SendInput(1, ctypes.byref(event), ctypes.sizeof(event))
 
