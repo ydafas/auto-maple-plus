@@ -189,7 +189,7 @@ Below is a summary of the most commonly used routine components:
 
 <ol>
   <li>
-    Install <a href="https://www.python.org/downloads/">Python 3.11</a> (64-bit). Tick "Add python.exe to PATH".
+    Install <a href="https://www.python.org/downloads/">Python</a> 3.11 to 3.14 (64-bit). Tick "Add python.exe to PATH".
   </li>
   <li>
     In this folder, open a command prompt and run:
