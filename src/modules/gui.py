@@ -5,7 +5,7 @@ import threading
 import tkinter as tk
 from tkinter import ttk
 from src.common import config, settings
-from src.gui import Menu, View, Edit, Settings, Notifer_Settings, Runtime_Flags, Automation_Settings, Skills
+from src.gui import Menu, View, Edit, Settings, Notifer_Settings, Runtime_Flags, Automation_Settings, Skills, Maps
 from src.gui.menu.file import Import_Settings
 
 class GUI:
@@ -17,7 +17,8 @@ class GUI:
         'Notifier': '600x775',
         'Monitoring': '400x575',
         'Automation': '400x525',
-        'Skills & Potions': '760x780'
+        'Skills & Potions': '760x780',
+        'Maps & Explore': '760x820'
     }
 
     def __init__(self):
@@ -43,6 +44,7 @@ class GUI:
         self.edit = Edit(self.navigation)
         self.settings = Settings(self.navigation)
         self.skills = Skills(self.navigation)
+        self.maps = Maps(self.navigation)
         self.watcher_settings = Notifer_Settings(self.navigation)
         self.runtime_console = Runtime_Flags(self.navigation)
         self.automation_settings = Automation_Settings(self.navigation)

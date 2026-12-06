@@ -6,6 +6,7 @@ import src.gui.notifier_settings.main as notifier_settings
 import src.gui.runtime.main as runtime
 import src.gui.automation.main as automation
 import src.gui.skills.main as skills
+import src.gui.maps.main as maps
 
 Menu = menu.Menu
 View = view.View
@@ -15,3 +16,4 @@ Notifer_Settings = notifier_settings.Notifier_Settings
 Runtime_Flags = runtime.Runtime_Flags
 Automation_Settings = automation.Automation
 Skills = skills.Skills
+Maps = maps.Maps

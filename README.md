@@ -19,6 +19,8 @@ with simulated key presses and OpenCV template matching on the minimap.
   `.settings/`. Old plain-text values are moved automatically on first start.
 - **The Interception driver is optional.** Key presses use it when installed and fall
   back to standard Windows input otherwise (`src/common/vkeys.py`).
+- **Explore mode**: learn a map by walking it once (F8), then press F4 and the bot
+  recognizes the map, patrols its platforms and attacks monsters it sees moving.
 - **Skills & Potions tab**: edit skills, keys, buff durations and auto-potion rules per
   character profile, no code changes needed. The default profile is a Classic Magician.
 - **Offline tests** (`python -m pytest`) and tools to check templates against saved
@@ -231,6 +233,28 @@ edited in the <b>Skills &amp; Potions</b> tab. The default profile is a level ~2
   <li><b>Other</b> skills run only when a routine calls them: <code>skill, Skill Name</code>.</li>
   <li><b>Potions</b>: set the potion key and the HP/MP percentage to drink below, then click <b>Pick</b> and drag a box around each bar on the game screen. <b>Read bars now</b> shows the current reading. Tick <b>Auto-potion</b> and click <b>Save</b>.</li>
 </ul>
+
+<h2 align="center">
+  Explore mode
+</h2>
+
+Instead of writing a routine, the bot can learn a map once and then grind it by itself
+(<b>Maps &amp; Explore</b> tab).
+
+<ol>
+  <li><b>Learn the map:</b> press <b>F8</b>, walk every platform you want it to use and take the
+  ropes, jumps and drops between them, then press <b>F8</b> again. The map is recognized from its
+  minimap and saved in <code>resources/maps/</code>. Learning again adds to it.</li>
+  <li><b>Explore:</b> tick <b>Explore mode</b>, click <b>Save settings</b>, then press <b>F4</b> on a
+  learned map. The bot keeps its buffs up, scans for monsters, attacks the nearest one in reach,
+  otherwise patrols the platform, and every so often moves to another platform the way you did.</li>
+</ol>
+
+Monsters are found by motion: the bot stands still for a moment, compares two screenshots and
+treats anything moving near your character as a target. It finds your character from your name
+tag; if you play another character, click <b>Capture my name tag</b> and drag a box around the
+name. <b>Test monster scan</b> shows what it sees right now. On a map it hasn't learned, the bot
+holds position and fights whatever comes into reach.
 
 <h2 align="center">
   Tests

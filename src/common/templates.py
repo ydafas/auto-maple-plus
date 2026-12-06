@@ -33,6 +33,9 @@ REGISTRY = {
     'dced2.png': ('Disconnect dialog (variant 2)', 'disconnect_detection'),
     'dced3.png': ('Disconnect dialog (variant 3)', 'disconnect_detection'),
 
+    # Your character's name tag (finds you on screen for monster detection)
+    'name_tag.png': ('Your character name tag, white text only', 'auto_explore'),
+
     # HP/MP bar labels (bars are located from these)
     'hp_label.png': ('The "HP" label above the HP bar', 'auto_potions'),
     'mp_label.png': ('The "MP" label above the MP bar', 'auto_potions'),

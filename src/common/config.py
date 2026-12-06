@@ -44,6 +44,9 @@ listener = None
 # Shares the HP/MP potion monitor
 potions = None
 
+# Shares the map explorer (Explore mode and map learning)
+explorer = None
+
 # Shares the gui to all modules
 gui = None
 

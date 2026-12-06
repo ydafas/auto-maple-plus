@@ -22,11 +22,16 @@ src/common/templates.py     Template registry: assets/classic/ first, then asset
 src/common/vkeys.py         Key/mouse input (Interception if installed, else SendInput)
 src/common/credentials.py   Secrets in the OS credential store (keyring)
 src/common/skill_profile.py Skill/potion profiles (resources/profiles/*.json) + skill timers
+src/common/map_db.py        Learned maps (resources/maps/*.json): minimap fingerprints, platforms, links, paths
+src/common/map_learner.py   Turns recorded player positions into platforms and links
 src/common/config.py        Shared global state and flags
 src/common/settings.py      Routine-tunable settings
 src/detection/minimap.py    Pure minimap/player detection (testable offline)
 src/detection/bars.py       Pure HP/MP bar reading (testable offline)
 src/modules/potions.py      Auto-potion thread driven by the active profile
+src/detection/monsters.py   Name-tag player locator + motion-based monster detection
+src/modules/explorer.py     Explore mode (patrol, travel between platforms, attack) + learning
+src/gui/maps/main.py        'Maps & Explore' tab
 src/gui/skills/main.py      'Skills & Potions' tab that edits profiles
 src/modules/capture.py      Screen capture loop (Windows only)
 src/modules/bot.py          Routine interpreter loop
@@ -40,6 +45,7 @@ src/gui/                    Tkinter GUI
 resources/command_books/    classic_profile.py (skills from the profile; preferred) and
                             classic_explorer.py (fixed keys, template for custom books)
 resources/profiles/         Skill/potion profiles; classic_magician.json is the default
+resources/maps/             Learned maps
 resources/routines/, layouts/, keybindings/   User data
 assets/classic/             Classic World templates + screenshots/ for offline tests
 tools/                      check_templates.py, detect_screenshot.py

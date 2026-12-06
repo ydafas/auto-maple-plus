@@ -13,7 +13,8 @@ class Listener(Configurable):
         'Start/stop': 'f4',
         'Recalibrate Minimap': 'f5',
         'Reload routine': 'f6',
-        'Record position': 'f7'
+        'Record position': 'f7',
+        'Learn map': 'f8'
     }
     BLOCK_DELAY = 1         # Delay after blocking restricted button press
 
@@ -55,6 +56,11 @@ class Listener(Configurable):
                     Listener.reload_routine()
                 elif self.restricted_pressed('Record position'):
                     Listener.record_position()
+                elif self.restricted_pressed('Learn map'):
+                    if config.explorer is not None:
+                        config.explorer.toggle_learning()
+                        winsound.Beep(659 if config.explorer.learning else 440, 200)
+                    time.sleep(0.5)
             time.sleep(0.01)
 
     def restricted_pressed(self, action):
@@ -77,6 +83,8 @@ class Listener(Configurable):
 
         if not config.enabled:
             Listener.recalibrate_minimap()      # Recalibrate only when being enabled.
+            if config.explorer is not None:
+                config.explorer.on_start()      # Re-recognize the map after recalibrating
 
 
         config.enabled = not config.enabled

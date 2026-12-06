@@ -41,7 +41,10 @@ gameplay) and drop modern-GMS support.
 9. Skill/potion profiles with a 'Skills & Potions' GUI tab, a profile-driven command
    book (`classic_profile.py`), HP/MP bar reading and an auto-potion thread. The default
    profile is a level ~20 Classic Magician.
-10. Offline tests and tools (`tools/check_templates.py`, `tools/detect_screenshot.py`).
+10. Explore mode: maps recognized by minimap fingerprint and learned by walking them
+   (F8), platforms and moves saved in `resources/maps/`, motion-based monster detection,
+   patrol/attack/travel loop, 'Maps & Explore' tab.
+11. Offline tests and tools (`tools/check_templates.py`, `tools/detect_screenshot.py`).
 
 ## Still needed (requires the live game)
 
@@ -58,6 +61,8 @@ gameplay) and drop modern-GMS support.
 5. **Verify skill durations** (Magic Guard is a placeholder) from in-game tooltips.
 6. **Record routines and layouts** for Classic maps in `resources/routines/` and
    `resources/layouts/`.
-7. **Confirm the auto-login flow** (world list order, channel count) on Classic's
+7. **Tune Explore mode live**: attack reach for your skills, and whether scenery
+   animation on some maps causes false targets (raise 'Smallest monster').
+8. **Confirm the auto-login flow** (world list order, channel count) on Classic's
    login screens, then adjust `CHANNEL_COUNT` / `CHANNELS_PER_ROW` in
    `src/modules/automation.py`.

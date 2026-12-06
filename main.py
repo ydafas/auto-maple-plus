@@ -7,6 +7,7 @@ from src.modules.notifier import Notifier
 from src.modules.watcher import Watcher
 from src.modules.listener import Listener
 from src.modules.potions import Potions
+from src.modules.explorer import Explorer
 from src.modules.gui import GUI
 
 
@@ -16,6 +17,7 @@ notifier = Notifier()
 listener = Listener()
 watcher = Watcher()
 potions = Potions()
+explorer = Explorer()
 
 bot.start()
 while not bot.ready:
@@ -35,6 +37,10 @@ while not watcher.ready:
 
 potions.start()
 while not potions.ready:
+    time.sleep(0.01)
+
+explorer.start()
+while not explorer.ready:
     time.sleep(0.01)
 
 listener.start()

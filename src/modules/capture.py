@@ -84,6 +84,7 @@ class Capture:
             if self.frame is None:
                 continue
             mm_tl, mm_br = find_minimap(self.frame)
+            self.mm_tl, self.mm_br = mm_tl, mm_br     # Used to mask the minimap in motion scans
             self.minimap_ratio = (mm_br[0] - mm_tl[0]) / (mm_br[1] - mm_tl[1])
             self.minimap_sample = self.frame[mm_tl[1]:mm_br[1], mm_tl[0]:mm_br[0]]
             self.calibrated = True

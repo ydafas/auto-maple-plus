@@ -71,9 +71,11 @@ class Bot(Configurable):
         last_30m_expbuffed = None
         
         while True:
-            if config.enabled and len(config.routine) > 0:
-                # Buff and feed pets
-                self.command_book.buff.main()
+            exploring = config.explorer is not None and config.explorer.active()
+            if config.enabled and (exploring or len(config.routine) > 0):
+                # Buff and feed pets (the explorer casts profile buffs itself)
+                if not exploring and self.command_book:
+                    self.command_book.buff.main()
                 pet_settings = config.gui.settings.pets
                 auto_feed = pet_settings.auto_feed.get()
                 num_pets = pet_settings.num_pets.get()
@@ -139,6 +141,10 @@ class Bot(Configurable):
                         last_enteredCS = now
                 else:
                     config.gui.view.monitoringconsole.set_nextcsresetstat("Disabled")
+
+                if exploring:
+                    config.explorer.step()
+                    continue
 
                 # Highlight the current Point
                 config.gui.view.routine.select(config.routine.index)
