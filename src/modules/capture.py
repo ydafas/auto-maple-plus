@@ -7,32 +7,23 @@ import ctypes
 import mss
 import mss.windows
 import numpy as np
-from src.common import config, utils
+from src.common import classic, config, utils
+from src.detection import minimap as mm_detect
 from ctypes import wintypes
 user32 = ctypes.windll.user32
 user32.SetProcessDPIAware()
 
 
-# The distance between the top of the minimap and the top of the screen
-MINIMAP_TOP_BORDER = 5
-
-# The thickness of the other three borders of the minimap
-MINIMAP_BOTTOM_BORDER = 9
-
 # Offset in pixels to adjust for windowed mode
 WINDOWED_OFFSET_TOP = 36
 WINDOWED_OFFSET_LEFT = 10
 
-# The top-left and bottom-right corners of the minimap
-MM_TL_TEMPLATE = cv2.imread('assets/minimap_tl_template.png', 0)
-MM_BR_TEMPLATE = cv2.imread('assets/minimap_br_template.png', 0)
-
+# Minimap detection lives in src/detection/minimap.py so it can be tested offline
+MM_TL_TEMPLATE, MM_BR_TEMPLATE = mm_detect.corner_templates()
 MMT_HEIGHT = max(MM_TL_TEMPLATE.shape[0], MM_BR_TEMPLATE.shape[0])
 MMT_WIDTH = max(MM_TL_TEMPLATE.shape[1], MM_BR_TEMPLATE.shape[1])
-
-# The player's symbol on the minimap
-PLAYER_TEMPLATE = cv2.imread('assets/player_template.png', 0)
-PT_HEIGHT, PT_WIDTH = PLAYER_TEMPLATE.shape
+find_minimap = mm_detect.find_minimap
+find_player = mm_detect.find_player
 
 
 class Capture:
@@ -76,7 +67,7 @@ class Capture:
         mss.windows.CAPTUREBLT = 0
         while True:
             # Calibrate screen capture
-            handle = user32.FindWindowW(None, 'MapleStory')
+            handle = user32.FindWindowW(None, classic.WINDOW_TITLE)
             rect = wintypes.RECT()
             user32.GetWindowRect(handle, ctypes.pointer(rect))
             rect = (rect.left, rect.top, rect.right, rect.bottom)
@@ -92,16 +83,7 @@ class Capture:
                 self.frame = self.screenshot()
             if self.frame is None:
                 continue
-            tl, _ = utils.single_match(self.frame, MM_TL_TEMPLATE)
-            _, br = utils.single_match(self.frame, MM_BR_TEMPLATE)
-            mm_tl = (
-                tl[0] + MINIMAP_BOTTOM_BORDER,
-                tl[1] + MINIMAP_TOP_BORDER
-            )
-            mm_br = (
-                max(mm_tl[0] + PT_WIDTH, br[0] - MINIMAP_BOTTOM_BORDER),
-                max(mm_tl[1] + PT_HEIGHT, br[1] - MINIMAP_BOTTOM_BORDER)
-            )
+            mm_tl, mm_br = find_minimap(self.frame)
             self.minimap_ratio = (mm_br[0] - mm_tl[0]) / (mm_br[1] - mm_tl[1])
             self.minimap_sample = self.frame[mm_tl[1]:mm_br[1], mm_tl[0]:mm_br[0]]
             self.calibrated = True
@@ -112,7 +94,7 @@ class Capture:
                         break
 
                     #force recalibrate if moved or window size changed
-                    handle2 = user32.FindWindowW(None, 'MapleStory')
+                    handle2 = user32.FindWindowW(None, classic.WINDOW_TITLE)
                     rect2 = wintypes.RECT()
                     user32.GetWindowRect(handle2, ctypes.pointer(rect2))
                     rect2 = (rect2.left, rect2.top, rect2.right, rect2.bottom)
@@ -129,9 +111,9 @@ class Capture:
                     minimap = self.frame[mm_tl[1]:mm_br[1], mm_tl[0]:mm_br[0]]
 
                     # Determine the player's position
-                    player = utils.multi_match(minimap, PLAYER_TEMPLATE, threshold=0.8)
+                    player = find_player(minimap)
                     if player:
-                        config.player_pos = utils.convert_to_relative(player[0], minimap)
+                        config.player_pos = utils.convert_to_relative(player, minimap)
 
                     # Package display information to be polled by GUI
                     self.minimap = {

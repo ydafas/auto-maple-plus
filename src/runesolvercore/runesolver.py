@@ -1,6 +1,6 @@
 import time
 import src.runesolvercore.gdi_capture as gdi_capture
-from interception import press
+from src.common.vkeys import press
 import numpy as np
 import cv2 as cv
 import mss
