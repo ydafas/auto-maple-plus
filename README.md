@@ -210,6 +210,9 @@ Below is a summary of the most commonly used routine components:
     Create a desktop shortcut:
     <pre><code>python setup.py</code></pre>
     Or start the bot directly with <code>python main.py</code>.
+    The bot asks to restart as Administrator (one UAC prompt). Say yes: MapleStory runs
+    elevated, and without admin rights Windows hides your F4/F5/F8 presses in the game
+    from the bot and blocks the keys it sends.
   </li>
   <li>
     In the bot, load <code>resources/command_books/classic_profile.py</code> (File &gt; Load
