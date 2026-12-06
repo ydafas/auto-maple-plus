@@ -1,4 +1,5 @@
 from src.common.interfaces import Configurable
+import os
 import threading
 from discord import SyncWebhook, File
 import time
@@ -71,7 +72,7 @@ class Notifier:
                         if self.watchlist[item]["toggle"] == True:
                             alertSent = self.alert(config.webhook, user_timezone, self.lastAlertTimeDict, self.watchlist[item]["msg"])
                             if item == "chatbox_msg" and alertSent:
-                                    self.alertFile(target=config.webhook, image="assets\chat.png")
+                                    self.alertFile(target=config.webhook, image=os.path.join("assets", "chat.png"))
                             if item == "character_dead" and reviveWhenDead:
                                 automation.autoRevive()
                             if item == "char_in_town" and pauseInTown:
@@ -102,5 +103,4 @@ class Notifier:
             return True
 
     def alertFile(self, target, image):
-        path = ".\\" + image
-        target.send(file=File(path))
+        target.send(file=File(image))

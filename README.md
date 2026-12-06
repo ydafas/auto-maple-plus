@@ -1,10 +1,32 @@
 <h1 align="center">
-  Auto Maple
+  Auto Maple (Classic World)
 </h1>
 
-Auto Maple is an intelligent Python bot that plays MapleStory, a 2D side-scrolling MMORPG, using simulated key presses, TensorFlow machine learning, OpenCV template matching, and other computer vision techniques.
+A fork of Auto Maple retargeted to **MapleStory Classic World** only. It plays the game
+with simulated key presses and OpenCV template matching on the minimap.
 
-Community-created resources, such as **command books** for each class and **routines** for each map, can be found in the **[resources repository](https://github.com/tanjeffreyz/auto-maple-resources)**.
+**What changed from upstream Auto Maple:**
+
+- **Classic World only.** Modern-only systems (runes, Cash Shop reset, EXP coupons,
+  Especia/Polo portals and so on) are switched off in `src/common/classic.py`.
+- **Templates are loaded per profile** from `assets/classic/`, falling back to the old
+  ones. Capture the Classic versions before relying on the bot; see
+  [`assets/classic/README.md`](assets/classic/README.md).
+- **No code is downloaded at start-up.** The `resources` folder (command books,
+  routines, layouts) is part of this repo instead of a git submodule that was reset from
+  GitHub on every launch.
+- **Login secrets are stored in Windows Credential Manager**, not in plain text under
+  `.settings/`. Old plain-text values are moved automatically on first start.
+- **The Interception driver is optional.** Key presses use it when installed and fall
+  back to standard Windows input otherwise (`src/common/vkeys.py`).
+- **Explore mode**: learn a map by walking it once (F8), then press F4 and the bot
+  recognizes the map, patrols its platforms and attacks monsters it sees moving.
+- **Skills & Potions tab**: edit skills, keys, buff durations and auto-potion rules per
+  character profile, no code changes needed. The default profile is a Classic Magician.
+- **Offline tests** (`python -m pytest`) and tools to check templates against saved
+  screenshots (`tools/`).
+
+Automating play breaks Nexon's terms of service and can get accounts banned.
 
 <br>
 
@@ -129,7 +151,7 @@ Below is a summary of the most commonly used routine components:
 <table align="center" border="0">
   <tr>
     <td width="100%">
-Auto Maple has the ability to automatically solve "runes", or in-game arrow key puzzles. It first uses OpenCV's color filtration and <b>Canny edge detection</b> algorithms to isolate the arrow keys and reduce as much background noise as possible. Then, it runs multiple inferences on the preprocessed frames using a custom-trained <b>TensorFlow</b> model until two inferences agree. Because of this preprocessing, Auto Maple is extremely accurate at solving runes in all kinds of (often colorful and chaotic) environments.
+<i>Runes were added to MapleStory years after the Big Bang update, so this feature is off for Classic World unless you confirm runes exist there (see <code>src/common/classic.py</code>).</i> Upstream Auto Maple has the ability to automatically solve "runes", or in-game arrow key puzzles. It first uses OpenCV's color filtration and <b>Canny edge detection</b> algorithms to isolate the arrow keys and reduce as much background noise as possible. Then, it runs multiple inferences on the preprocessed frames using a custom-trained <b>TensorFlow</b> model until two inferences agree. Because of this preprocessing, Auto Maple is extremely accurate at solving runes in all kinds of (often colorful and chaotic) environments.
     </td>
   </tr>
 </table>
@@ -169,27 +191,80 @@ Auto Maple has the ability to automatically solve "runes", or in-game arrow key 
 
 <ol>
   <li>
-    Download and install <a href="https://www.python.org/downloads/">Python3</a>.
+    Install <a href="https://www.python.org/downloads/">Python</a> 3.11 to 3.14 (64-bit). Tick "Add python.exe to PATH".
   </li>
   <li>
-    Download and install the latest version of <a href="https://developer.nvidia.com/cuda-downloads">CUDA Toolkit</a>.
-  </li>
-  <li>
-    Download and install <a href="https://git-scm.com/download/win">Git</a>.
-  </li>
-  <li>
-    Download and unzip the latest <a href="https://github.com/tanjeffreyz02/auto-maple/releases">Auto Maple release</a>.
-  </li>
-  <li>
-    Download the <a href="https://drive.google.com/drive/folders/1SPdTNF4KZczoWyWTgfyTBRvLvy7WSGpu?usp=sharing">TensorFlow model</a> and unzip the "models" folder into Auto Maple's "assets" directory.
-  </li>
-  <li>
-    Inside Auto Maple's main directory, open a command prompt and run:
+    In this folder, open a command prompt and run:
     <pre><code>python -m pip install -r requirements.txt</code></pre>
   </li>
   <li>
-    Lastly, create a desktop shortcut by running:
+    Capture the Classic World templates listed in <code>assets/classic/README.md</code>,
+    then check them with:
+    <pre><code>python tools/check_templates.py</code></pre>
+  </li>
+  <li>
+    Optional: install the <a href="https://github.com/oblitum/Interception">Interception driver</a>
+    (needs admin and a reboot). Without it, the bot uses standard Windows input.
+  </li>
+  <li>
+    Create a desktop shortcut:
     <pre><code>python setup.py</code></pre>
-    This shortcut uses absolute paths, so feel free to move it wherever you want. However, if you move Auto Maple's main directory, you will need to run <code>python setup.py</code> again to generate a new shortcut. To keep the command prompt open after Auto Maple closes, run the above command with the <code>--stay</code> flag.
+    Or start the bot directly with <code>python main.py</code>.
+    The bot asks to restart as Administrator (one UAC prompt). Say yes: MapleStory runs
+    elevated, and without admin rights Windows hides your F4/F5/F8 presses in the game
+    from the bot and blocks the keys it sends.
+  </li>
+  <li>
+    In the bot, load <code>resources/command_books/classic_profile.py</code> (File &gt; Load
+    Command Book), then open the <b>Skills &amp; Potions</b> tab to set your skills, buff
+    durations and potion rules.
   </li>
 </ol>
+
+<h2 align="center">
+  Skills &amp; Potions
+</h2>
+
+Skills, keys, buff durations and potions live in a <b>profile</b> (<code>resources/profiles/*.json</code>),
+edited in the <b>Skills &amp; Potions</b> tab. The default profile is a level ~20 Classic Magician
+(Magic Claw, Energy Bolt, Magic Guard, Magic Armor, and Teleport for when you reach 2nd job).
+
+<ul>
+  <li><b>Attack</b> skills are used by the routine's <code>attack</code> command; the first enabled one is the default (<code>attack, left, repetitions=3</code> or <code>attack, right, skill=Energy Bolt</code>).</li>
+  <li><b>Buff</b> skills are recast automatically a few seconds before their duration runs out.</li>
+  <li><b>Move</b> skills (Teleport) replace jumping for movement when enabled.</li>
+  <li><b>Other</b> skills run only when a routine calls them: <code>skill, Skill Name</code>.</li>
+  <li><b>Potions</b>: set the potion key and the HP/MP percentage to drink below, then click <b>Pick</b> and drag a box around each bar on the game screen. <b>Read bars now</b> shows the current reading. Tick <b>Auto-potion</b> and click <b>Save</b>.</li>
+</ul>
+
+<h2 align="center">
+  Explore mode
+</h2>
+
+Instead of writing a routine, the bot can learn a map once and then grind it by itself
+(<b>Maps &amp; Explore</b> tab).
+
+<ol>
+  <li><b>Learn the map:</b> press <b>F8</b>, walk every platform you want it to use and take the
+  ropes, jumps and drops between them, then press <b>F8</b> again. The map is recognized from its
+  minimap and saved in <code>resources/maps/</code>. Learning again adds to it.</li>
+  <li><b>Explore:</b> tick <b>Explore mode</b>, click <b>Save settings</b>, then press <b>F4</b> on a
+  learned map. The bot keeps its buffs up, scans for monsters, attacks the nearest one in reach,
+  otherwise patrols the platform, and every so often moves to another platform the way you did.</li>
+</ol>
+
+Monsters are found by motion: the bot stands still for a moment, compares two screenshots and
+treats anything moving near your character as a target. It finds your character from your name
+tag; if you play another character, click <b>Capture my name tag</b> and drag a box around the
+name. <b>Test monster scan</b> shows what it sees right now. On a map it hasn't learned, the bot
+holds position and fights whatever comes into reach.
+
+<h2 align="center">
+  Tests
+</h2>
+
+<pre><code>python -m pip install pytest
+python -m pytest</code></pre>
+
+The tests run without the game. Add full-window Classic screenshots to
+<code>assets/classic/screenshots/</code> to also test detection on real frames.

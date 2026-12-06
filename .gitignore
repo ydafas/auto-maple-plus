@@ -3,3 +3,5 @@ assets/models/
 .idea/
 .settings/
 *.iml
+.pytest_cache/
+debug/

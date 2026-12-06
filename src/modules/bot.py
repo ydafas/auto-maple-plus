@@ -2,26 +2,12 @@
 
 import threading
 import time
-import git
-import cv2
-import inspect
-import importlib
-import traceback
-from interception import press
-from os.path import splitext, basename
-from src.common import config, utils
-from src.routine import components
+from src.common import classic, config, utils
+from src.common.vkeys import press
 from src.routine.routine import Routine
 from src.command_book.command_book import CommandBook
 from src.routine.components import Point
 from src.common.interfaces import Configurable
-from src.runesolvercore.runesolver import enterCashshop
-from src.runesolvercore.runesolver import solve_rune_raw
-
-
-
-# The rune's buff icon
-RUNE_BUFF_TEMPLATE = cv2.imread('assets/rune_buff_template.jpg', 0)
 
 
 class Bot(Configurable):
@@ -47,7 +33,6 @@ class Bot(Configurable):
         self.rune_active = False
         self.rune_pos = (0, 0)
         self.rune_closest_pos = (0, 0)      # Location of the Point closest to rune
-        self.submodules = []
         self.command_book = None            # CommandBook instance
         # self.module_name = None
         # self.buff = components.Buff()
@@ -71,7 +56,6 @@ class Bot(Configurable):
         :return:    None
         """
 
-        self.update_submodules()
         print('\n[~] Started main bot loop')
         self.thread.start()
 
@@ -87,9 +71,11 @@ class Bot(Configurable):
         last_30m_expbuffed = None
         
         while True:
-            if config.enabled and len(config.routine) > 0:
-                # Buff and feed pets
-                self.command_book.buff.main()
+            exploring = config.explorer is not None and config.explorer.active()
+            if config.enabled and (exploring or len(config.routine) > 0):
+                # Buff and feed pets (the explorer casts profile buffs itself)
+                if not exploring and self.command_book:
+                    self.command_book.buff.main()
                 pet_settings = config.gui.settings.pets
                 auto_feed = pet_settings.auto_feed.get()
                 num_pets = pet_settings.num_pets.get()
@@ -106,13 +92,15 @@ class Bot(Configurable):
 
                 #feed pets
                 now = time.time()
-                if auto_feed and now - last_fed > 1200 / num_pets:
+                if classic.enabled('pet_feeding') and auto_feed and now - last_fed > 1200 / num_pets:
                     press(self.config['Feed pet'], 1)
                     last_fed = now
 
                 #buff exp buff
-                if auto_buff_exp:
-                    if last_30m_expbuffed == None:
+                if not classic.enabled('exp_coupon_buffs'):
+                    config.gui.view.monitoringconsole.set_nextexpbuffstat("Disabled")
+                elif auto_buff_exp:
+                    if last_30m_expbuffed is None:
                         press(self.config['2x EXP Buff'], 1)
                         time.sleep(0.4)
                         press(self.config['Mushroom Buff'], 1)
@@ -144,13 +132,19 @@ class Bot(Configurable):
                     config.gui.view.monitoringconsole.set_nextexpbuffstat("Disabled")
 
                 # Enter cash shop to reset DC timer
-                config.gui.view.monitoringconsole.set_nextcsresetstat(str(round((cs_reset_interval*3600 - (now - last_enteredCS))))+"s")
-                if cs_reset_toggle and now - last_enteredCS > cs_reset_interval*3600:
-                    print("Entering cash shop for reset")
-                    enterCashshop(self)
-                    last_enteredCS = now
-                elif cs_reset_toggle == False:
+                if classic.enabled('cash_shop_reset') and cs_reset_toggle:
+                    config.gui.view.monitoringconsole.set_nextcsresetstat(str(round((cs_reset_interval*3600 - (now - last_enteredCS))))+"s")
+                    if now - last_enteredCS > cs_reset_interval*3600:
+                        print("Entering cash shop for reset")
+                        from src.runesolvercore.runesolver import enterCashshop
+                        enterCashshop(self)
+                        last_enteredCS = now
+                else:
                     config.gui.view.monitoringconsole.set_nextcsresetstat("Disabled")
+
+                if exploring:
+                    config.explorer.step()
+                    continue
 
                 # Highlight the current Point
                 config.gui.view.routine.select(config.routine.index)
@@ -158,7 +152,7 @@ class Bot(Configurable):
 
                 # Execute next Point in the routine
                 element = config.routine[config.routine.index]
-                if config.rune_cd == False:
+                if classic.enabled('runes') and not config.rune_cd:
                     if self.rune_active and isinstance(element, Point) \
                             and element.location == self.rune_closest_pos:
                         self._solve_rune()
@@ -182,6 +176,7 @@ class Bot(Configurable):
         adjust(*self.rune_pos).execute()
         time.sleep(0.5)
         print('\nSolving rune:')
+        from src.runesolvercore.runesolver import solve_rune_raw
         solve_rune_raw(self)
         self.rune_active = False
 
@@ -190,115 +185,4 @@ class Bot(Configurable):
             self.command_book = CommandBook(file)
             config.gui.settings.update_class_bindings()
         except ValueError:
-            pass    # TODO: UI warning popup, say check cmd for errors
-        #
-        # utils.print_separator()
-        # print(f"[~] Loading command book '{basename(file)}':")
-        #
-        # ext = splitext(file)[1]
-        # if ext != '.py':
-        #     print(f" !  '{ext}' is not a supported file extension.")
-        #     return False
-        #
-        # new_step = components.step
-        # new_cb = {}
-        # for c in (components.Wait, components.Walk, components.Fall):
-        #     new_cb[c.__name__.lower()] = c
-        #
-        # # Import the desired command book file
-        # module_name = splitext(basename(file))[0]
-        # target = '.'.join(['resources', 'command_books', module_name])
-        # try:
-        #     module = importlib.import_module(target)
-        #     module = importlib.reload(module)
-        # except ImportError:     # Display errors in the target Command Book
-        #     print(' !  Errors during compilation:\n')
-        #     for line in traceback.format_exc().split('\n'):
-        #         line = line.rstrip()
-        #         if line:
-        #             print(' ' * 4 + line)
-        #     print(f"\n !  Command book '{module_name}' was not loaded")
-        #     return
-        #
-        # # Check if the 'step' function has been implemented
-        # step_found = False
-        # for name, func in inspect.getmembers(module, inspect.isfunction):
-        #     if name.lower() == 'step':
-        #         step_found = True
-        #         new_step = func
-        #
-        # # Populate the new command book
-        # for name, command in inspect.getmembers(module, inspect.isclass):
-        #     new_cb[name.lower()] = command
-        #
-        # # Check if required commands have been implemented and overridden
-        # required_found = True
-        # for command in [components.Buff]:
-        #     name = command.__name__.lower()
-        #     if name not in new_cb:
-        #         required_found = False
-        #         new_cb[name] = command
-        #         print(f" !  Error: Must implement required command '{name}'.")
-        #
-        # # Look for overridden movement commands
-        # movement_found = True
-        # for command in (components.Move, components.Adjust):
-        #     name = command.__name__.lower()
-        #     if name not in new_cb:
-        #         movement_found = False
-        #         new_cb[name] = command
-        #
-        # if not step_found and not movement_found:
-        #     print(f" !  Error: Must either implement both 'Move' and 'Adjust' commands, "
-        #           f"or the function 'step'")
-        # if required_found and (step_found or movement_found):
-        #     self.module_name = module_name
-        #     self.command_book = new_cb
-        #     self.buff = new_cb['buff']()
-        #     components.step = new_step
-        #     config.gui.menu.file.enable_routine_state()
-        #     config.gui.view.status.set_cb(basename(file))
-        #     config.routine.clear()
-        #     print(f" ~  Successfully loaded command book '{module_name}'")
-        # else:
-        #     print(f" !  Command book '{module_name}' was not loaded")
-
-    def update_submodules(self, force=False):
-        """
-        Pulls updates from the submodule repositories. If FORCE is True,
-        rebuilds submodules by overwriting all local changes.
-        """
-
-        utils.print_separator()
-        print('[~] Retrieving latest submodules:')
-        self.submodules = []
-        repo = git.Repo.init()
-        with open('.gitmodules', 'r') as file:
-            lines = file.readlines()
-            i = 0
-            while i < len(lines):
-                if lines[i].startswith('[') and i < len(lines) - 2:
-                    path = lines[i + 1].split('=')[1].strip()
-                    url = lines[i + 2].split('=')[1].strip()
-                    self.submodules.append(path)
-                    try:
-                        repo.git.clone(url, path)       # First time loading submodule
-                        print(f" -  Initialized submodule '{path}'")
-                    except git.exc.GitCommandError:
-                        sub_repo = git.Repo(path)
-                        if not force:
-                            sub_repo.git.stash()        # Save modified content
-                        sub_repo.git.fetch('origin', 'main')
-                        sub_repo.git.reset('--hard', 'FETCH_HEAD')
-                        if not force:
-                            try:                # Restore modified content
-                                sub_repo.git.checkout('stash', '--', '.')
-                                print(f" -  Updated submodule '{path}', restored local changes")
-                            except git.exc.GitCommandError:
-                                print(f" -  Updated submodule '{path}'")
-                        else:
-                            print(f" -  Rebuilt submodule '{path}'")
-                        sub_repo.git.stash('clear')
-                    i += 3
-                else:
-                    i += 1
+            pass    # Errors are printed by CommandBook

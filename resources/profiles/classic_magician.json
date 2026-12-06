@@ -1,0 +1,87 @@
+{
+  "name": "Classic Magician (1st job)",
+  "jump_key": "alt",
+  "skills": [
+    {
+      "name": "Magic Claw",
+      "key": "shift",
+      "type": "attack",
+      "duration": 0,
+      "cooldown": 0,
+      "cast_time": 0.7,
+      "presses": 1,
+      "enabled": true,
+      "notes": "Two hits, reaches through platforms"
+    },
+    {
+      "name": "Energy Bolt",
+      "key": "ctrl",
+      "type": "attack",
+      "duration": 0,
+      "cooldown": 0,
+      "cast_time": 0.7,
+      "presses": 1,
+      "enabled": true,
+      "notes": "One strong hit, longer range than Magic Claw"
+    },
+    {
+      "name": "Magic Guard",
+      "key": "f1",
+      "type": "buff",
+      "duration": 300,
+      "cooldown": 0,
+      "cast_time": 0.8,
+      "presses": 1,
+      "enabled": false,
+      "notes": "Moves damage to MP. Set your key and check the duration in game"
+    },
+    {
+      "name": "Magic Armor",
+      "key": "f2",
+      "type": "buff",
+      "duration": 600,
+      "cooldown": 0,
+      "cast_time": 0.8,
+      "presses": 1,
+      "enabled": false,
+      "notes": "+WDEF/MDEF; 600 s at max level. Set your key, then enable"
+    },
+    {
+      "name": "Teleport",
+      "key": "v",
+      "type": "move",
+      "duration": 0,
+      "cooldown": 0,
+      "cast_time": 0.3,
+      "presses": 1,
+      "enabled": false,
+      "notes": "2nd job (level 30). Enable once learned"
+    }
+  ],
+  "potions": {
+    "enabled": false,
+    "check_interval": 0.5,
+    "hp": {
+      "key": "insert",
+      "threshold": 50,
+      "cooldown": 1.0,
+      "region": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "mp": {
+      "key": "",
+      "threshold": 30,
+      "cooldown": 1.0,
+      "region": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+@, label=Start
+*, x=0.424, y=0.227, frequency=1, skip=False, adjust=False
+    attack, direction=left, repetitions=3
+    attack, direction=right, repetitions=3
+>, label=Start, frequency=1, skip=False
